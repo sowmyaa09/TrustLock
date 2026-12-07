@@ -19,13 +19,13 @@
       ]
     },
     "worker_agent_b": {
-      "role": "Action Execution & Output",
-      "allowed_capabilities": [
-        "write:final_report",
-        "execute:system_command",
-        "export:data"
-      ]
-    }
+  "role": "Action Execution & Output",
+  "allowed_capabilities": [
+    "write:final_report",
+    "export:data",
+    "execute:system_command"
+  ]
+}
   },
   "tool_capability_mapping": {
     "read_database": "read:database",

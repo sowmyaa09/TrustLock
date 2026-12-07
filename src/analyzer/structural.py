@@ -1,11 +1,11 @@
-"""Lightweight Structural Graph & Workflow Transition Analyzer.
+﻿"""Lightweight Structural Graph & Workflow Transition Analyzer.
 
 Constructs dynamic interaction graphs from TelemetryEvents, evaluates transition statistics
 against baseline workflow graph models, and outputs normalized structural anomaly scores.
 
 Designed to be GIN (Graph Isomorphism Network) ready for seamless GNN upgrades.
 """
-from typing import List, Dict, Any, Tuple, Set, Optional
+from typing import List, Dict, Any, Tuple, Set,Optional
 from pydantic import BaseModel, Field
 from src.telemetry.schema import TelemetryEvent, OperationType
 
@@ -100,15 +100,6 @@ class StructuralAnalyzer:
                 raw_score += 0.40
                 deviations.append(
                     f"Unexpected Edge: '{src}' -> '{tgt}' is not present in expected baseline workflow graph."
-                )
-
-        # 2. Check for Edge Frequency & Sequence Anomalies (e.g. redundant tool loops)
-        for edge, count in edge_counts.items():
-            src, tgt = edge
-            if count > 1 and edge in self.baseline_edges:
-                raw_score += 0.35
-                deviations.append(
-                    f"Unusual Sequence Frequency: Edge '{src}' -> '{tgt}' occurred {count} times (baseline expectation is 1)."
                 )
 
         # Normalize score between 0.0 and 1.0

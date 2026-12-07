@@ -37,5 +37,9 @@ models/*.pth
 models/*.pt
 models/*.joblib
 
+# Required clean models
+!models/trustlock_gin_clean_v1.pth
+!models/trustlock_tfidf_clean_v1.joblib
+
 # Submission archives
 TrustLock_Submission.zip
