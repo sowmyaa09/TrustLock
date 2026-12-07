@@ -1,6 +1,41 @@
+
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
 .venv/
 venv/
+
+# IDE and editor
+.vscode/
+.idea/
+*.swp
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and temporary files
+*.log
+audit.txt
+*.tmp
+
+# Backups
+backups/
+*.before_review
+*.before_leakage_fix
+
+# Generated datasets
+dataset/clean_v1/
+dataset/expanded/
+dataset/experimental_v2/
+
+# Model checkpoints and generated model artifacts
+models/*.pth
+models/*.pt
+models/*.joblib
+
+# Submission archives
+TrustLock_Submission.zip
