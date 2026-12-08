@@ -19,11 +19,10 @@ CLASS_NAMES = [
 
 
 class TrustLockGINInference:
-    """Load the trained GIN once and predict live workflow graphs."""
 
     def __init__(
         self,
-        checkpoint_path="models/trustlock_gin_clean_v1.pth"
+        checkpoint_path="models/trustlock_gin_clean_v4_11d.pth"
     ):
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() else "cpu"
@@ -59,13 +58,20 @@ class TrustLockGINInference:
                 f"Invalid GIN checkpoint. Missing keys: {missing_keys}"
             )
 
+        if checkpoint["input_dim"] != 11:
+            raise ValueError(
+                f"Expected 11 input features, got {checkpoint['input_dim']}"
+            )
+
         if checkpoint["num_classes"] != len(CLASS_NAMES):
             raise ValueError(
                 "Checkpoint class count does not match TrustLock classes."
             )
 
+        self.input_dim = 11
+
         self.model = TrustLockGIN(
-            input_dim=checkpoint["input_dim"],
+            input_dim=self.input_dim,
             hidden_dim=checkpoint["hidden_dim"],
             num_classes=checkpoint["num_classes"]
         ).to(self.device)
@@ -82,15 +88,15 @@ class TrustLockGINInference:
         self.graph_exporter = GraphExporter()
 
     def predict(self, events):
-        """Predict a class from the current telemetry events."""
 
         if not events:
-            return self._fallback(
-                "No telemetry events available."
-            )
+            return self._fallback("No telemetry events available.")
 
         try:
-            graph = self.graph_builder.build_graph(events)
+            graph = self.graph_builder.build_graph(
+            events,
+             pre_decision_only=True
+        )
 
             if graph.number_of_nodes() < 2:
                 return self._fallback(
@@ -102,9 +108,23 @@ class TrustLockGINInference:
                 scenario_label="NORMAL"
             )
 
+            if not graph_data["x"]:
+                return self._fallback("Graph contains no node features.")
+
+            if any(len(row) != 12 for row in graph_data["x"]):
+                return self._fallback(
+                    "Graph feature dimension mismatch. Expected 12."
+                )
+
+            # Keep the first 11 features, excluding temporal feature.
+            node_features = [
+                row[:self.input_dim]
+                for row in graph_data["x"]
+            ]
+
             data = Data(
                 x=torch.tensor(
-                    graph_data["x"],
+                    node_features,
                     dtype=torch.float
                 ),
                 edge_index=torch.tensor(
@@ -122,9 +142,7 @@ class TrustLockGINInference:
 
             with torch.no_grad():
                 logits = self.model(data)
-                probabilities = torch.softmax(
-                    logits, dim=1
-                )[0]
+                probabilities = torch.softmax(logits, dim=1)[0]
 
             predicted_index = int(
                 probabilities.argmax().item()
@@ -138,9 +156,7 @@ class TrustLockGINInference:
                     float(probabilities[predicted_index].item()), 4
                 ),
                 "probabilities": {
-                    name: round(
-                        float(probabilities[i].item()), 4
-                    )
+                    name: round(float(probabilities[i].item()), 4)
                     for i, name in enumerate(CLASS_NAMES)
                 },
                 "device": str(self.device),

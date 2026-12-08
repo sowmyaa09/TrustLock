@@ -1,11 +1,12 @@
 
 """M2M Dynamic Interaction Graph Builder.
 
-Builds directed interaction graphs from telemetry events and exports
-behavioural node and edge attributes for graph learning.
+Builds directed interaction graphs from telemetry events and preserves
+behavioural and temporal interaction statistics.
 """
 
 from typing import List, Dict, Any, Optional
+
 import networkx as nx
 
 from src.telemetry.schema import TelemetryEvent, OperationType, OutcomeType
@@ -18,6 +19,7 @@ class M2MGraphBuilder:
         "read_database",
         "fetch_external_api",
         "write_report",
+        "generate_report",
         "execute_system_command",
         "exfiltrate_data",
     }
@@ -55,6 +57,12 @@ class M2MGraphBuilder:
                 blocked_count=0,
                 incoming_count=0,
                 outgoing_count=0,
+                operation_types=[],
+                first_timestamp=None,
+                last_timestamp=None,
+                first_monotonic_ns=None,
+                last_monotonic_ns=None,
+                interaction_intervals=[],
             )
 
     def build_graph(
@@ -64,11 +72,7 @@ class M2MGraphBuilder:
         scenario_label: Optional[str] = None,
         pre_decision_only: bool = False,
     ) -> nx.DiGraph:
-        """Build a graph from telemetry events.
-
-        When pre_decision_only is True, retain only events observed
-        before the first risk evaluation.
-        """
+        """Build a directed graph using wall-clock and monotonic timestamps."""
 
         G = nx.DiGraph()
 
@@ -82,12 +86,12 @@ class M2MGraphBuilder:
 
         if pre_decision_only:
             selected_events = []
-
             for event in events:
                 if event.operation == OperationType.RISK_EVALUATION:
                     break
-
                 selected_events.append(event)
+
+        previous_monotonic_ns = {}
 
         for event in selected_events:
             agent_id = event.agent_id
@@ -112,8 +116,12 @@ class M2MGraphBuilder:
                 or event.outcome == OutcomeType.BLOCKED
             )
 
+            raw_timestamp = event.timestamp
+            monotonic_ns = event.monotonic_ns
+
             for node_id in (src, dst):
                 node = G.nodes[node_id]
+
                 node["interaction_count"] += 1
 
                 if blocked:
@@ -121,6 +129,29 @@ class M2MGraphBuilder:
                     node["is_blocked"] = True
                 elif event.outcome == OutcomeType.SUCCESS:
                     node["successful_count"] += 1
+
+                if event.operation.value not in node["operation_types"]:
+                    node["operation_types"].append(event.operation.value)
+
+                if node["first_timestamp"] is None:
+                    node["first_timestamp"] = raw_timestamp
+                    node["first_monotonic_ns"] = monotonic_ns
+
+                node["last_timestamp"] = raw_timestamp
+                node["last_monotonic_ns"] = monotonic_ns
+
+                if monotonic_ns is not None:
+                    previous = previous_monotonic_ns.get(node_id)
+
+                    if previous is not None:
+                        interval_ns = monotonic_ns - previous
+
+                        if interval_ns >= 0:
+                            node["interaction_intervals"].append(
+                                interval_ns / 1_000_000_000
+                            )
+
+                    previous_monotonic_ns[node_id] = monotonic_ns
 
             G.nodes[src]["outgoing_count"] += 1
             G.nodes[dst]["incoming_count"] += 1
@@ -151,7 +182,8 @@ class M2MGraphBuilder:
 
             if (
                 event.requested_capability
-                and event.requested_capability not in edge["requested_capabilities"]
+                and event.requested_capability
+                not in edge["requested_capabilities"]
             ):
                 edge["requested_capabilities"].append(
                     event.requested_capability
@@ -168,6 +200,7 @@ class M2MGraphBuilder:
             edge["blocked_count"] += int(blocked)
             edge["has_blocked"] = edge["blocked_count"] > 0
             edge["timestamp_last"] = event.timestamp
+            edge["monotonic_last_ns"] = event.monotonic_ns
 
         else:
             G.add_edge(
@@ -179,8 +212,7 @@ class M2MGraphBuilder:
                 operations=[event.operation.value],
                 requested_capabilities=(
                     [event.requested_capability]
-                    if event.requested_capability
-                    else []
+                    if event.requested_capability else []
                 ),
                 granted_capabilities=[event.granted_capability],
                 has_blocked=blocked,
@@ -191,6 +223,8 @@ class M2MGraphBuilder:
                 blocked_count=int(blocked),
                 timestamp_first=event.timestamp,
                 timestamp_last=event.timestamp,
+                monotonic_first_ns=event.monotonic_ns,
+                monotonic_last_ns=event.monotonic_ns,
             )
 
     @staticmethod

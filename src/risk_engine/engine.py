@@ -35,8 +35,8 @@ class RiskEngine:
 
     def __init__(
         self,
-        semantic_model_path="models/trustlock_tfidf_clean_v1.joblib",
-        gin_checkpoint_path="models/trustlock_gin_clean_v1.pth"
+        semantic_model_path="models/trustlock_tfidf_clean_v3.joblib",
+        gin_checkpoint_path="models/trustlock_gin_clean_v4_11d.pth"
     ):
         self.semantic_pipeline = None
         self.gin_inference = None

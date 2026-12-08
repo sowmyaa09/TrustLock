@@ -1,5 +1,9 @@
+
 import json
+from time import perf_counter_ns
+from datetime import datetime, timezone
 from typing import List, Callable, Optional
+
 from .schema import TelemetryEvent
 
 
@@ -11,13 +15,18 @@ class TelemetryLogger:
         self._listeners: List[Callable[[TelemetryEvent], None]] = []
 
     def log(self, event: TelemetryEvent) -> TelemetryEvent:
-        """Record a telemetry event and notify listeners."""
+        """Record an event with its actual collection timestamp."""
+
+        event.timestamp = datetime.now(timezone.utc).isoformat()
+        event.monotonic_ns = perf_counter_ns()
         self._events.append(event)
+
         for listener in self._listeners:
             try:
                 listener(event)
             except Exception as e:
                 print(f"[TelemetryLogger Warning] Listener error: {e}")
+
         return event
 
     def subscribe(self, listener: Callable[[TelemetryEvent], None]) -> None:
@@ -37,4 +46,7 @@ class TelemetryLogger:
     def export_json(self, session_id: Optional[str] = None) -> str:
         """Export telemetry events as JSON array."""
         events = self.get_events(session_id)
-        return json.dumps([e.model_dump() for e in events], indent=2)
+        return json.dumps(
+            [e.model_dump() for e in events],
+            indent=2
+        )

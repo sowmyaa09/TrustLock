@@ -1,6 +1,6 @@
 {
   "dataset_name": "TrustLock Controlled Telemetry Dataset",
-  "generation_timestamp": "2026-10-09T07:18:15.499656+00:00",
+  "generation_timestamp": "2026-10-13T03:44:36.602368+00:00",
   "source": "controlled local simulator",
   "note": "Controlled ground-truth security telemetry traces collected from the TrustLock 3-agent M2M simulation.",
   "total_traces": 3,

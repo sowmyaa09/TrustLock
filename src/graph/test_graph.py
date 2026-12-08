@@ -68,7 +68,7 @@ def run_graph_validation():
 
         # 5. Assertions / Validations
         if label == "NORMAL":
-            assert summary["edge_count"] == 5, f"Normal graph expected 5 edges, got {summary['edge_count']}"
+            assert summary["edge_count"] == 4, f"Normal graph expected 4 edges, got {summary['edge_count']}"
             assert summary["blocked_interaction_count"] == 0, "Normal graph should have 0 blocked interactions"
         elif label == "BENIGN_DRIFT":
             assert ("worker_agent_a", "fetch_external_api") in summary["observed_transitions"], "Benign drift missing API interaction"

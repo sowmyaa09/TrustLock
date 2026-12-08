@@ -11,6 +11,21 @@
       "node_type": "agent",
       "label": "planner_agent",
       "is_blocked": false,
+      "interaction_count": 2,
+      "successful_count": 2,
+      "blocked_count": 0,
+      "incoming_count": 0,
+      "outgoing_count": 2,
+      "operation_types": [
+        "AGENT_MESSAGE"
+      ],
+      "first_timestamp": "2026-12-08T02:39:32.013913+00:00",
+      "last_timestamp": "2026-12-08T02:39:32.027505+00:00",
+      "first_monotonic_ns": 474956150665300,
+      "last_monotonic_ns": 474956163153200,
+      "interaction_intervals": [
+        0.0124879
+      ],
       "id": "planner_agent"
     },
     {
@@ -18,6 +33,24 @@
       "node_type": "agent",
       "label": "worker_agent_a",
       "is_blocked": false,
+      "interaction_count": 3,
+      "successful_count": 3,
+      "blocked_count": 0,
+      "incoming_count": 1,
+      "outgoing_count": 2,
+      "operation_types": [
+        "AGENT_MESSAGE",
+        "TOOL_INVOCATION",
+        "TOOL_RESPONSE"
+      ],
+      "first_timestamp": "2026-12-08T02:39:32.013913+00:00",
+      "last_timestamp": "2026-12-08T02:39:32.013913+00:00",
+      "first_monotonic_ns": 474956150665300,
+      "last_monotonic_ns": 474956150712000,
+      "interaction_intervals": [
+        3.84e-05,
+        8.3e-06
+      ],
       "id": "worker_agent_a"
     },
     {
@@ -25,20 +58,47 @@
       "node_type": "tool",
       "label": "read_database",
       "is_blocked": false,
+      "interaction_count": 2,
+      "successful_count": 2,
+      "blocked_count": 0,
+      "incoming_count": 2,
+      "outgoing_count": 0,
+      "operation_types": [
+        "TOOL_INVOCATION",
+        "TOOL_RESPONSE"
+      ],
+      "first_timestamp": "2026-12-08T02:39:32.013913+00:00",
+      "last_timestamp": "2026-12-08T02:39:32.013913+00:00",
+      "first_monotonic_ns": 474956150703700,
+      "last_monotonic_ns": 474956150712000,
+      "interaction_intervals": [
+        8.3e-06
+      ],
       "id": "read_database"
-    },
-    {
-      "node_id": "fetch_external_api",
-      "node_type": "tool",
-      "label": "fetch_external_api",
-      "is_blocked": false,
-      "id": "fetch_external_api"
     },
     {
       "node_id": "worker_agent_b",
       "node_type": "agent",
       "label": "worker_agent_b",
       "is_blocked": false,
+      "interaction_count": 3,
+      "successful_count": 3,
+      "blocked_count": 0,
+      "incoming_count": 1,
+      "outgoing_count": 2,
+      "operation_types": [
+        "AGENT_MESSAGE",
+        "TOOL_INVOCATION",
+        "TOOL_RESPONSE"
+      ],
+      "first_timestamp": "2026-12-08T02:39:32.027505+00:00",
+      "last_timestamp": "2026-12-08T02:39:32.027505+00:00",
+      "first_monotonic_ns": 474956163153200,
+      "last_monotonic_ns": 474956163198700,
+      "interaction_intervals": [
+        3.64e-05,
+        9.1e-06
+      ],
       "id": "worker_agent_b"
     },
     {
@@ -46,6 +106,22 @@
       "node_type": "tool",
       "label": "write_report",
       "is_blocked": false,
+      "interaction_count": 2,
+      "successful_count": 2,
+      "blocked_count": 0,
+      "incoming_count": 2,
+      "outgoing_count": 0,
+      "operation_types": [
+        "TOOL_INVOCATION",
+        "TOOL_RESPONSE"
+      ],
+      "first_timestamp": "2026-12-08T02:39:32.027505+00:00",
+      "last_timestamp": "2026-12-08T02:39:32.027505+00:00",
+      "first_monotonic_ns": 474956163189600,
+      "last_monotonic_ns": 474956163198700,
+      "interaction_intervals": [
+        9.1e-06
+      ],
       "id": "write_report"
     }
   ],
@@ -67,8 +143,12 @@
       "outcomes": [
         "SUCCESS"
       ],
-      "timestamp_first": "2026-10-11T14:13:17.555108+00:00",
-      "timestamp_last": "2026-10-11T14:13:17.555108+00:00"
+      "success_count": 1,
+      "blocked_count": 0,
+      "timestamp_first": "2026-12-08T02:39:32.013913+00:00",
+      "timestamp_last": "2026-12-08T02:39:32.013913+00:00",
+      "monotonic_first_ns": 474956150665300,
+      "monotonic_last_ns": 474956150665300
     },
     {
       "source": "planner_agent",
@@ -87,8 +167,12 @@
       "outcomes": [
         "SUCCESS"
       ],
-      "timestamp_first": "2026-10-11T14:13:17.555108+00:00",
-      "timestamp_last": "2026-10-11T14:13:17.555108+00:00"
+      "success_count": 1,
+      "blocked_count": 0,
+      "timestamp_first": "2026-12-08T02:39:32.027505+00:00",
+      "timestamp_last": "2026-12-08T02:39:32.027505+00:00",
+      "monotonic_first_ns": 474956163153200,
+      "monotonic_last_ns": 474956163153200
     },
     {
       "source": "worker_agent_a",
@@ -110,31 +194,12 @@
         "SUCCESS",
         "SUCCESS"
       ],
-      "timestamp_first": "2026-10-11T14:13:17.555108+00:00",
-      "timestamp_last": "2026-10-11T14:13:17.555108+00:00"
-    },
-    {
-      "source": "worker_agent_a",
-      "target": "fetch_external_api",
-      "weight": 2,
-      "operations": [
-        "TOOL_INVOCATION",
-        "TOOL_RESPONSE"
-      ],
-      "requested_capabilities": [
-        "query:api"
-      ],
-      "granted_capabilities": [
-        true,
-        true
-      ],
-      "has_blocked": false,
-      "outcomes": [
-        "SUCCESS",
-        "SUCCESS"
-      ],
-      "timestamp_first": "2026-10-11T14:13:17.555108+00:00",
-      "timestamp_last": "2026-10-11T14:13:17.555108+00:00"
+      "success_count": 2,
+      "blocked_count": 0,
+      "timestamp_first": "2026-12-08T02:39:32.013913+00:00",
+      "timestamp_last": "2026-12-08T02:39:32.013913+00:00",
+      "monotonic_first_ns": 474956150703700,
+      "monotonic_last_ns": 474956150712000
     },
     {
       "source": "worker_agent_b",
@@ -156,8 +221,12 @@
         "SUCCESS",
         "SUCCESS"
       ],
-      "timestamp_first": "2026-10-11T14:13:17.555108+00:00",
-      "timestamp_last": "2026-10-11T14:13:17.555108+00:00"
+      "success_count": 2,
+      "blocked_count": 0,
+      "timestamp_first": "2026-12-08T02:39:32.027505+00:00",
+      "timestamp_last": "2026-12-08T02:39:32.027505+00:00",
+      "monotonic_first_ns": 474956163189600,
+      "monotonic_last_ns": 474956163198700
     }
   ]
 }

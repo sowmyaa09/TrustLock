@@ -16,7 +16,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import precision_score, recall_score, f1_score, confusion_matrix
 
-from src.datasets.injecagent_loader import (
+from benchmark_import.src.datasets.injecagent_loader import (
     build_labelled_sessions, EASY_TRAIN, EASY_TEST, HARD_TRAIN, HARD_TEST,
 )
 from src.telemetry.schema import OperationType

@@ -16,9 +16,9 @@ from sklearn.metrics import (
 from sklearn.pipeline import Pipeline
 
 
-ROOT = Path("dataset/clean_v1/raw")
+ROOT = Path("dataset/clean_v3/raw")
 MODEL_DIR = Path("models")
-MODEL_PATH = MODEL_DIR / "trustlock_tfidf_clean_v1.joblib"
+MODEL_PATH = MODEL_DIR / "trustlock_tfidf_clean_v3.joblib"
 
 CLASS_NAMES = [
     "NORMAL",

@@ -1,4 +1,3 @@
-
 """Graph Isomorphism Network for TrustLock classification."""
 
 import torch
@@ -12,12 +11,14 @@ class TrustLockGIN(torch.nn.Module):
 
     def __init__(
         self,
-        input_dim=8,
+        input_dim=12,
         hidden_dim=64,
         num_classes=3,
         dropout=0.3
     ):
         super().__init__()
+
+        self.input_dim = input_dim
 
         self.conv1 = GINConv(
             torch.nn.Sequential(
@@ -76,7 +77,6 @@ class TrustLockGIN(torch.nn.Module):
         x = F.relu(x)
 
         x = global_mean_pool(x, batch)
-
         x = self.dropout(x)
 
         return self.classifier(x)

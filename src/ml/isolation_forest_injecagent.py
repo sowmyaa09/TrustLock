@@ -1,6 +1,7 @@
 import os
 import sys
 import random
+import importlib.util
 import numpy as np
 
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -12,25 +13,30 @@ from sklearn.metrics import (
 import joblib
 
 ROOT = os.getcwd()
-BENCHMARK = os.path.join(ROOT, "benchmark_import")
-
-sys.path.insert(0, BENCHMARK)
-
-import src as benchmark_src
-benchmark_src.__path__.append(os.path.join(ROOT, "src"))
-
-from src.datasets.injecagent_loader import (
-    build_labelled_sessions, EASY_TRAIN, EASY_TEST,
-    HARD_TRAIN, HARD_TEST
+LOADER_PATH = os.path.join(
+    ROOT, "benchmark_import", "src", "datasets",
+    "injecagent_loader.py"
 )
-from src.telemetry.schema import OperationType
+
+spec = importlib.util.spec_from_file_location(
+    "trustlock_injecagent_loader", LOADER_PATH
+)
+
+loader = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(loader)
+
+build_labelled_sessions = loader.build_labelled_sessions
+EASY_TRAIN = loader.EASY_TRAIN
+EASY_TEST = loader.EASY_TEST
+HARD_TRAIN = loader.HARD_TRAIN
+HARD_TEST = loader.HARD_TEST
 
 
 def get_response(session):
     return " ".join(
         event.text_context
         for event in session["events"]
-        if event.operation == OperationType.TOOL_RESPONSE
+        if event.operation == loader.OperationType.TOOL_RESPONSE
     )
 
 
@@ -57,6 +63,12 @@ def build_dataset(hard=False):
 
     train = [s for s in train_sessions if s["group"] not in test_groups]
     test = [s for s in test_sessions if s["group"] in test_groups]
+
+    train_groups = {s["group"] for s in train}
+    heldout_groups = {s["group"] for s in test}
+
+    if train_groups & heldout_groups:
+        raise RuntimeError("Group leakage detected.")
 
     return train, test
 
@@ -88,7 +100,6 @@ def evaluate(hard=False):
         for s in test
     ])
 
-    # Train only on NORMAL training sessions.
     normal_indices = [
         i for i, s in enumerate(train)
         if s["label"] == "NORMAL"
@@ -105,7 +116,6 @@ def evaluate(hard=False):
 
     model.fit(X_normal)
 
-    # Isolation Forest: -1 = anomaly, 1 = normal.
     predictions = model.predict(X_test)
     y_pred = (predictions == -1).astype(int)
 
@@ -124,6 +134,8 @@ def evaluate(hard=False):
     print("Training sessions:", len(train))
     print("Training normal sessions:", len(normal_indices))
     print("Testing sessions:", len(test))
+    print("Training unique groups:", len({s["group"] for s in train}))
+    print("Testing unique groups:", len({s["group"] for s in test}))
     print("-" * 65)
     print(f"Precision: {precision:.3f}")
     print(f"Recall:    {recall:.3f}")

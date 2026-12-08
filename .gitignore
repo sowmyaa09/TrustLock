@@ -26,6 +26,7 @@ audit.txt
 backups/
 *.before_review
 *.before_leakage_fix
+*.v1_backup
 
 # Generated datasets
 dataset/clean_v1/
@@ -37,9 +38,19 @@ models/*.pth
 models/*.pt
 models/*.joblib
 
-# Required clean models
+# Required runtime models
 !models/trustlock_gin_clean_v1.pth
 !models/trustlock_tfidf_clean_v1.joblib
+!models/trustlock_gin_clean_v4_11d.pth
+!models/trustlock_tfidf_clean_v3.joblib
+
+# InjecAgent benchmark models
+!models/injecagent_random_forest.joblib
+!models/benchmark/
+models/benchmark/*
+!models/benchmark/injecagent_random_forest_grouped.joblib
+!models/benchmark/isolation_forest_easy.joblib
+!models/benchmark/isolation_forest_hard.joblib
 
 # Submission archives
 TrustLock_Submission.zip

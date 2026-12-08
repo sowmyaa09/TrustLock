@@ -1,4 +1,3 @@
-
 """Load TrustLock graph dataset into PyTorch Geometric."""
 
 import json
@@ -7,7 +6,7 @@ from torch_geometric.data import Data
 
 
 def load_graph_dataset(
-    dataset_path="dataset/expanded/processed/trustlock_graph_dataset.json"
+    dataset_path="dataset/clean_v4/processed/trustlock_graph_dataset.json"
 ):
     """Convert exported TrustLock graphs into PyG Data objects."""
 
@@ -16,8 +15,14 @@ def load_graph_dataset(
 
     dataset = []
 
-    for sample in graph_samples:
+    for index, sample in enumerate(graph_samples):
+
         x = torch.tensor(sample["x"], dtype=torch.float)
+
+        if x.ndim != 2 or x.size(1) != 12:
+            raise ValueError(
+                f"Graph {index}: expected 12 node features."
+            )
 
         edge_index = torch.tensor(
             sample["edge_index"], dtype=torch.long
@@ -27,26 +32,38 @@ def load_graph_dataset(
             sample["edge_attr"], dtype=torch.float
         )
 
+        if edge_attr.numel() == 0:
+            edge_attr = torch.empty((0, 4), dtype=torch.float)
+
+        if edge_attr.ndim != 2 or edge_attr.size(1) != 4:
+            raise ValueError(
+                f"Graph {index}: expected 4 edge features."
+            )
+
+        if edge_index.size(1) != edge_attr.size(0):
+            raise ValueError(
+                f"Graph {index}: edge index and edge attributes mismatch."
+            )
+
         y = torch.tensor([sample["y"]], dtype=torch.long)
+
+        if "variation_index" not in sample:
+            raise ValueError(
+                f"Graph {index}: missing variation_index."
+            )
 
         graph = Data(
             x=x,
             edge_index=edge_index,
             edge_attr=edge_attr,
             y=y,
-            num_nodes=sample["num_nodes"]
+            num_nodes=sample["num_nodes"],
         )
 
         graph.session_id = sample["session_id"]
         graph.scenario_label = sample["scenario_label"]
-
-        if "variation_index" not in sample:
-            raise ValueError(
-                "Graph sample is missing variation_index. "
-                "Regenerate the clean dataset with updated metadata."
-            )
-
         graph.variation_index = int(sample["variation_index"])
+        graph.graph_snapshot = sample.get("graph_snapshot", "UNKNOWN")
 
         dataset.append(graph)
 
@@ -54,6 +71,7 @@ def load_graph_dataset(
 
 
 if __name__ == "__main__":
+
     graphs = load_graph_dataset()
 
     print("Total graphs:", len(graphs))

@@ -11,6 +11,9 @@ import networkx as nx
 class GraphExporter:
     """Export interaction graphs and extract GIN-compatible features."""
 
+    NODE_FEATURE_DIM = 12
+    EDGE_FEATURE_DIM = 4
+
     @staticmethod
     def export_json(G: nx.DiGraph, filepath: str) -> None:
         os.makedirs(os.path.dirname(filepath) or ".", exist_ok=True)
@@ -18,7 +21,7 @@ class GraphExporter:
         data = nx.node_link_data(G)
 
         with open(filepath, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
+            json.dump(data, f, indent=2, default=str)
 
     @staticmethod
     def export_graphml(G: nx.DiGraph, filepath: str) -> None:
@@ -27,18 +30,23 @@ class GraphExporter:
         G_clean = nx.DiGraph()
         G_clean.graph.update({
             k: str(v) for k, v in G.graph.items()
+            if v is not None
         })
 
         for node, attrs in G.nodes(data=True):
             clean = {
-                k: json.dumps(v) if isinstance(v, (list, dict)) else v
+                k: json.dumps(v, default=str)
+                if isinstance(v, (list, dict))
+                else str(v) if v is None else v
                 for k, v in attrs.items()
             }
             G_clean.add_node(node, **clean)
 
         for src, dst, attrs in G.edges(data=True):
             clean = {
-                k: json.dumps(v) if isinstance(v, (list, dict)) else v
+                k: json.dumps(v, default=str)
+                if isinstance(v, (list, dict))
+                else str(v) if v is None else v
                 for k, v in attrs.items()
             }
             G_clean.add_edge(src, dst, **clean)
@@ -59,35 +67,52 @@ class GraphExporter:
         }
 
         if scenario_label not in label_map:
-            raise ValueError(
-                f"Unknown scenario label: {scenario_label}"
-            )
+            raise ValueError(f"Unknown scenario label: {scenario_label}")
 
         nodes = sorted(G.nodes())
 
         node_mapping = {
-            node: index
-            for index, node in enumerate(nodes)
+            node: index for index, node in enumerate(nodes)
         }
 
-        # Node features: 8-dimensional feature schema.
         x = []
 
         for node in nodes:
             attrs = G.nodes[node]
 
+            interactions = float(attrs.get("interaction_count", 0))
+            successful = float(attrs.get("successful_count", 0))
+            blocked = float(attrs.get("blocked_count", 0))
+            incoming = float(attrs.get("incoming_count", 0))
+            outgoing = float(attrs.get("outgoing_count", 0))
+
+            success_ratio = successful / interactions if interactions else 0.0
+            blocked_ratio = blocked / interactions if interactions else 0.0
+
+            operations = attrs.get("operation_types", [])
+            operation_diversity = len(set(operations))
+
+            intervals = attrs.get("interaction_intervals", [])
+            average_interval = (
+                sum(intervals) / len(intervals)
+                if intervals else 0.0
+            )
+
             x.append([
                 float(attrs.get("node_type") == "agent"),
                 float(attrs.get("node_type") == "tool"),
                 float(attrs.get("is_blocked", False)),
-                float(attrs.get("interaction_count", 0)),
-                float(attrs.get("successful_count", 0)),
-                float(attrs.get("blocked_count", 0)),
-                float(attrs.get("incoming_count", 0)),
-                float(attrs.get("outgoing_count", 0)),
+                interactions,
+                successful,
+                blocked,
+                incoming,
+                outgoing,
+                success_ratio,
+                blocked_ratio,
+                float(operation_diversity),
+                float(average_interval),
             ])
 
-        # Edge features: 4-dimensional feature schema.
         src_list = []
         dst_list = []
         edge_attr = []
@@ -139,5 +164,7 @@ class GraphExporter:
             "edge_attr": edge_attr,
             "num_nodes": len(nodes),
             "num_edges": len(src_list),
+            "node_feature_dim": GraphExporter.NODE_FEATURE_DIM,
+            "edge_feature_dim": GraphExporter.EDGE_FEATURE_DIM,
             "interaction_summary": interaction_summary,
         }
