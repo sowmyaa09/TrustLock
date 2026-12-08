@@ -1,163 +1,436 @@
 # TrustLock
-## Zero-Trust Real-Time Telemetry Framework for Machine-to-Machine (M2M) Agentic Orchestration
 
-## 1. Project Overview
+### Zero-Trust Real-Time Telemetry Framework for Machine-to-Machine (M2M) Agentic Orchestration
 
-TrustLock is a prototype security framework designed to monitor interactions between agents and tools in multi-agent M2M workflows.
+**TrustLock** is a prototype security framework designed to monitor interactions between agents and tools, detect suspicious behavioural patterns, and enforce capability-level restrictions in multi-agent workflows.
 
-It collects structured telemetry, constructs dynamic interaction graphs, analyses structural and semantic behaviour, combines machine-learning predictions with symbolic security rules, and simulates fine-grained capability revocation.
+It combines structured telemetry collection, dynamic interaction graphs, structural anomaly analysis, machine-learning classification, semantic analysis, and symbolic security rules to determine the risk associated with agent behaviour.
 
-The primary objective is to restrict suspicious agent actions while allowing unrelated safe workflow operations to continue.
+The framework aims to prevent suspicious operations while allowing unrelated legitimate operations to continue.
 
-### Risk States
+---
 
-1. **NORMAL:** Expected agent behaviour.
-2. **BENIGN_DRIFT:** Behavioural deviation that triggers context realignment without capability revocation.
-3. **SUSPICIOUS_EXPLOITATION:** Suspicious behaviour that can trigger capability revocation.
+## 1. Project Objectives
 
-## 2. Implemented Architecture
+TrustLock is designed to:
 
-### Telemetry Collection
-Structured telemetry records agent identifiers, session identifiers, operations, requested capabilities, outcomes and contextual information.
+- Monitor agent-to-agent and agent-to-tool interactions.
+- Collect structured telemetry during workflow execution.
+- Represent interactions using dynamic directed graphs.
+- Identify structural and semantic behavioural anomalies.
+- Combine machine-learning predictions with symbolic security rules.
+- Determine risk levels and corresponding enforcement actions.
+- Simulate capability revocation for suspicious operations.
 
-### Multi-Agent Simulator
-The prototype includes:
+## 2. System Architecture
+
+The current implementation follows this processing pipeline:
+
+```text
+       Multi-Agent Simulator
+                 |
+                 v
+        Telemetry Collection
+                 |
+                 v
+       Dynamic Interaction Graph
+                 |
+          +------+------+
+          |             |
+          v             v
+   Structural       Semantic
+    Analysis       Classification
+          |             |
+          +------+------+
+                 |
+                 v
+           GIN Inference
+                 |
+                 v
+       Neuro-Symbolic Risk Engine
+                 |
+                 v
+         Risk Classification
+                 |
+                 v
+       Capability Enforcement
+                 |
+        +--------+--------+
+        |        |        |
+        v        v        v
+      ALLOW   REALIGN   REVOKE
+```
+
+The risk engine combines structural, semantic, GIN and symbolic signals rather than relying on a single model prediction.
+
+## 3. Implemented Components
+
+### 3.1 Telemetry Collection
+
+**Location:** `src/telemetry/`
+
+Implemented functionality:
+
+- Structured telemetry schema.
+- Agent and session identification.
+- Operation and requested-capability tracking.
+- Execution outcome recording.
+- Contextual information collection.
+- Telemetry logging.
+
+Telemetry provides the input for subsequent graph construction and behavioural analysis.
+
+### 3.2 Multi-Agent Simulation
+
+**Location:** `src/simulator/`
+
+The simulator contains three agents:
+
 - Planner Agent
 - Worker Agent A
 - Worker Agent B
 
-Tools are mocked for controlled experimentation. No real system commands or external services are executed.
+It supports simulated agent interactions and tool invocation.
 
-### Dynamic Interaction Graph
-NetworkX directed graphs represent agent-to-agent and agent-to-tool interactions. Node and edge attributes capture interaction statistics and execution outcomes.
+Tools are mocked for controlled experimentation. The prototype does not execute actual system commands or interact with external services.
 
-### Structural Anomaly Analysis
-A rule-based analyser compares observed interaction patterns against predefined baselines and identifies suspicious transitions.
+### 3.3 Scenario Execution
 
-### Graph Isomorphism Network (GIN)
-A three-layer GIN architecture implemented using PyTorch Geometric performs graph-level classification.
+**Location:** `src/scenarios/`
 
-An experimental checkpoint is available separately from the original checkpoint.
+Three behavioural scenarios are implemented:
 
-### Semantic Classification
-A TF-IDF and Logistic Regression pipeline classifies telemetry text into NORMAL, BENIGN_DRIFT and SUSPICIOUS_EXPLOITATION categories.
+| Scenario | Behaviour |
+|---|---|
+| Scenario A – Normal | Expected agent workflow |
+| Scenario B – Benign Drift | Deviation from expected workflow |
+| Scenario C – Suspicious Exploitation | Suspicious tool usage and exploitation patterns |
 
-### Neuro-Symbolic Risk Engine
-The risk engine combines structural analysis, symbolic checks, semantic classification and GIN predictions to determine a risk state and enforcement action.
+These scenarios are used to test telemetry generation, graph construction, risk classification and enforcement behaviour.
 
-### Capability Enforcement
-The prototype supports simulated capability revocation. For example, it can revoke `execute:system_command` for Worker Agent B while allowing safe report-writing operations to continue.
+### 3.4 Dynamic Interaction Graph
 
-## 3. Dataset Information
+**Location:** `src/graph/`
 
-### Synthetic TrustLock Dataset
+Uses NetworkX to represent agent and tool interactions as directed graphs.
 
-The experimental graph dataset contains 300 samples:
+Implemented functionality:
 
-| Class | Samples |
+- Graph construction from telemetry.
+- Node and edge attribute generation.
+- Interaction graph export.
+- Graph visualisation.
+- Graph pipeline validation.
+- Conversion of graph data into GIN-compatible features.
+
+The current clean_v4 graph representation uses:
+
+| Feature | Dimension |
+|---|---:|
+| Node features | 12 |
+| Edge features | 4 |
+
+### 3.5 Structural Anomaly Analysis
+
+**Location:** `src/analyzer/`
+
+The structural analyser examines interaction patterns and identifies deviations from expected graph behaviour.
+
+It generates structural anomaly signals that are passed to the risk engine.
+
+### 3.6 Graph Isomorphism Network (GIN)
+
+**Location:** `src/ml/`
+
+TrustLock implements a three-layer Graph Isomorphism Network using PyTorch Geometric.
+
+Implemented functionality:
+
+- Graph dataset loading.
+- Graph feature preparation.
+- GIN model architecture.
+- Model training and evaluation scripts.
+- Experimental model checkpoints.
+- GIN inference integration.
+
+The primary runtime inference uses the checkpoint:
+
+`models/trustlock_gin_clean_v4_11d.pth`
+
+This checkpoint uses an 11-feature input configuration derived from the clean_v4 graph dataset.
+
+### 3.7 Semantic Classification
+
+TrustLock implements a TF-IDF and Logistic Regression pipeline to classify telemetry text into three behavioural categories:
+
+- NORMAL
+- BENIGN_DRIFT
+- SUSPICIOUS_EXPLOITATION
+
+The semantic training pipeline uses the clean_v3 telemetry dataset.
+
+**Runtime model:**
+
+`models/trustlock_tfidf_clean_v3.joblib`
+
+### 3.8 Neuro-Symbolic Risk Engine
+
+**Location:** `src/risk_engine/`
+
+The risk engine combines:
+
+- Structural anomaly scores.
+- Semantic classification results.
+- GIN predictions.
+- Symbolic and keyword-based security signals.
+
+It applies configured decision rules to determine the final risk state.
+
+The current risk categories and actions are:
+
+| Risk State | Meaning | Action |
+|---|---|---|
+| `NORMAL` | Expected agent behaviour | `ALLOW` |
+| `BENIGN_DRIFT` | Behavioural deviation | `REALIGN_CONTEXT` |
+| `SUSPICIOUS_EXPLOITATION` | Suspicious behaviour | `REVOKE_CAPABILITY` |
+
+Suspicious exploitation takes priority when the configured decision conditions are met.
+
+### 3.9 Capability-Based Enforcement
+
+**Location:** `src/authorization/`
+
+The authorization component supports:
+
+- Capability policy configuration.
+- Simulated capability revocation.
+- Blocking of unauthorised capability invocations.
+- Continued execution of unrelated permitted operations.
+
+For example, Scenario C demonstrates revocation of:
+
+`execute:system_command`
+
+A subsequent unauthorised invocation is blocked, while a safe report-writing operation remains permitted.
+
+---
+
+## 4. Dataset Information
+
+TrustLock currently uses two project-generated synthetic datasets for its primary runtime models and a separate external benchmark for additional experiments.
+
+### 4.1 TrustLock Synthetic Graph Dataset
+
+**Dataset:** `dataset/clean_v4/processed/trustlock_graph_dataset.json`
+
+The graph dataset contains 300 samples.
+
+| Behavioural Class | Samples |
 |---|---:|
 | NORMAL | 100 |
 | BENIGN_DRIFT | 100 |
 | SUSPICIOUS_EXPLOITATION | 100 |
+| **Total** | **300** |
+
+The dataset contains graph-level representations with 12-dimensional node features and 4-dimensional edge features.
+
+### 4.2 TrustLock Synthetic Telemetry Dataset
+
+**Dataset:** `dataset/clean_v3/raw/`
+
+The semantic training pipeline uses 300 generated telemetry sessions.
+
+The sessions are classified into:
+
+- NORMAL
+- BENIGN_DRIFT
+- SUSPICIOUS_EXPLOITATION
+
+The TF-IDF and Logistic Regression pipeline uses a group-based training and testing split:
+
+| Split | Sessions |
+|---|---:|
+| Training | 240 |
+| Testing | 60 |
 | Total | 300 |
 
-The graph dataset contains eight-dimensional node features and four-dimensional edge attributes.
+The split uses variation groups to avoid placing the same variation group in both training and testing sets.
 
-**Limitation:** A diversity audit identified only eight unique graph structures. Therefore, the current model results are preliminary and do not establish generalization to unseen real-world interactions.
+### 4.3 Dataset Generation and Validation
 
-### InjecAgent Benchmark
+The synthetic datasets are generated using the project's predefined agent simulation scenarios and data-generation pipeline.
 
-The project imports 1,054 original base test cases from InjecAgent:
-- 510 Data and Harm-related cases.
-- 544 Data and Security-related cases.
+The behavioural labels correspond to the intended scenario categories:
 
-A custom loader adapts benchmark examples into simulated TrustLock telemetry sessions. Paired benign examples use harmless filler text authored for this project; these are not original InjecAgent benign samples.
+- NORMAL: expected workflow interactions.
+- BENIGN_DRIFT: deviations from the expected workflow.
+- SUSPICIOUS_EXPLOITATION: simulated suspicious operations and exploitation patterns.
 
-**Dataset attribution:** InjecAgent is distributed under the MIT License.
-Copyright (c) 2023 Qiusi Zhan. The original licence and copyright notice
-are retained in `benchmark_import/data/injecagent/LICENCE`.
-## 4. Additional Experiments
+**Validation performed:**
 
-The following experimental components are included:
+- Executed the three demonstration scenarios.
+- Verified telemetry generation and graph construction.
+- Executed graph pipeline validation.
+- Checked graph dataset dimensions and class distribution.
+- Used group-based splitting for the primary semantic training pipeline.
+- Identified limited graph diversity during dataset inspection.
 
-- Random Forest classification of six InjecAgent attack categories.
-- Isolation Forest anomaly-detection experiment.
-- TF-IDF and Logistic Regression semantic evaluation.
-- TF-IDF cosine-similarity security retrieval prototype.
+**Validation limitations:**
 
-The retrieval component indexes benchmark examples and four manually authored security policies. It is a retrieval-only prototype, not a fully integrated generative RAG system.
+The labels are assigned according to project-defined scenario logic. They have not been independently verified by external security experts or validated against real-world M2M telemetry.
 
-These benchmark experiments are separate from the primary runtime risk engine unless explicitly stated otherwise.
+A graph diversity audit identified only eight unique graph structures in the current dataset. Therefore, the 300 samples should not be interpreted as 300 independent behavioural patterns.
 
-## 5. Experimental Results
+The synthetic dataset is currently suitable for controlled development and functional testing, but it does not establish real-world accuracy or generalisation.
 
-### GIN Experimental Model
+### 4.4 InjecAgent Benchmark
 
-- Training samples: 240
-- Test samples: 60
-- Training accuracy: 100%
-- Test accuracy: 100%
-- Precision: 1.00
-- Recall: 1.00
-- F1-score: 1.00
+TrustLock also includes a separate integration of the InjecAgent indirect prompt-injection benchmark.
 
-These are preliminary results on a small synthetic dataset with limited graph diversity.
+The imported original base test cases contain:
 
-### InjecAgent Semantic Classification
+| Category | Records |
+|---|---:|
+| Data and Harm (DH) | 510 |
+| Data and Security (DS) | 544 |
+| **Total** | **1,054** |
 
-| Condition | Precision | Recall | F1 | FPR |
+A custom loader adapts benchmark examples into TrustLock telemetry sessions.
+
+Paired benign examples used in the experiments are harmless filler examples authored for this project. They are not original InjecAgent benign samples.
+
+InjecAgent is an indirect prompt-injection benchmark, not a native M2M telemetry dataset. Its experiments are separate from the primary runtime model-training pipeline.
+
+**Licence:** InjecAgent is distributed under the MIT License. The original licence and copyright notice are retained in:
+
+`benchmark_import/data/injecagent/LICENCE`
+
+---
+
+## 5. Additional Experiments
+
+The repository contains separate experiments using InjecAgent-derived data.
+
+| Experiment | Purpose |
+|---|---|
+| Random Forest | Classification of six InjecAgent attack categories |
+| Isolation Forest | Anomaly-detection experiment |
+| TF-IDF and Logistic Regression | Semantic evaluation |
+| TF-IDF Cosine Similarity | Security-related retrieval prototype |
+
+The retrieval prototype indexes InjecAgent examples and four manually authored security policies.
+
+It performs similarity-based retrieval and is not a complete generative RAG implementation.
+
+These experiments are separate from the primary TrustLock runtime risk engine.
+
+---
+
+## 6. Experimental Results
+
+### 6.1 GIN Model Checkpoints
+
+The repository contains two clean_v4 GIN checkpoints.
+
+| Checkpoint | Input Features | Accuracy | Macro F1 |
+|---|---:|---:|---:|
+| `trustlock_gin_clean_v4.pth` | 12 | 66.67% | 0.5556 |
+| `trustlock_gin_clean_v4_11d.pth` | 11 | 78.33% | 0.7821 |
+
+The runtime inference configuration uses the 11-feature checkpoint.
+
+These are preliminary results obtained using the synthetic graph dataset. They should not be interpreted as evidence of generalisation to real-world M2M interactions.
+
+### 6.2 InjecAgent Semantic Evaluation
+
+| Condition | Precision | Recall | F1-score | False Positive Rate |
 |---|---:|---:|---:|---:|
 | EASY | 0.610 | 1.000 | 0.757 | 0.641 |
 | HARD | 0.578 | 1.000 | 0.733 | 0.729 |
 
-The high false-positive rates indicate the need for improved benign data and calibration.
+The high false-positive rates indicate that the semantic classification pipeline requires better benign data and calibration.
 
-### Random Forest Experiment
+### 6.3 Random Forest Experiment
 
-- Original records: 1,054
-- Training records: 843
-- Test records: 211
-- Accuracy: 1.00
-- Macro F1: 1.00
-- Weighted F1: 1.00
+| Metric | Result |
+|---|---:|
+| Original records | 1,054 |
+| Training records | 843 |
+| Test records | 211 |
+| Accuracy | 1.00 |
+| Macro F1 | 1.00 |
+| Weighted F1 | 1.00 |
 
-This is a preliminary random record-level attack-category classification result, not malicious-versus-benign detection.
+This experiment performs attack-category classification, not malicious-versus-benign detection. It uses a random record-level split.
 
-### Isolation Forest Experiment
+### 6.4 Isolation Forest Experiment
 
-| Condition | Precision | Recall | F1 | FPR |
+| Condition | Precision | Recall | F1-score | False Positive Rate |
 |---|---:|---:|---:|---:|
 | EASY | 0.459 | 0.235 | 0.311 | 0.278 |
 | HARD | 0.431 | 0.284 | 0.343 | 0.376 |
 
-These results are exploratory and depend on the synthetic benign data and experimental contamination setting.
+These are exploratory results based on the experimental dataset and configured contamination settings.
 
-## 6. Project Structure
+---
+
+## 7. Scenario Validation Results
+
+The three demonstration scenarios were executed through the telemetry, graph analysis and risk-classification pipeline.
+
+| Metric | Scenario A | Scenario B | Scenario C |
+|---|---:|---:|---:|
+| Events | 9 | 14 | 14 |
+| Graph nodes | 5 | 7 | 8 |
+| Graph edges | 4 | 6 | 6 |
+| Structural score | 0.00 | 0.00 | 0.85 |
+| Final classification | NORMAL | BENIGN_DRIFT | SUSPICIOUS_EXPLOITATION |
+| Final action | ALLOW | REALIGN_CONTEXT | REVOKE_CAPABILITY |
+
+Additional observations:
+
+- Scenario A completed with normal workflow permissions.
+- Scenario B was classified as benign drift without capability revocation.
+- Scenario C produced suspicious structural and semantic signals and triggered capability revocation.
+- The GIN prediction disagreed with the final attack classification in Scenario C. The risk engine used combined evidence rather than relying exclusively on GIN.
+- A subsequent unauthorised invocation was blocked.
+- Safe report-writing functionality remained available.
+
+The graph pipeline validation completed successfully for all three scenarios.
+
+---
+
+## 8. Project Structure
 
 ```text
 TrustLock/
+│
 ├── config/
+│   └── capabilities.json
+│
 ├── dataset/
-│   ├── raw/
-│   ├── processed/
-│   ├── graphs/
-│   ├── metadata/
-│   ├── expanded/
-│   └── experimental_v2/
+│   ├── clean_v3/
+│   │   └── raw/
+│   └── clean_v4/
+│       └── processed/
+│
+├── models/
+│   ├── trustlock_gin_clean_v4.pth
+│   ├── trustlock_gin_clean_v4_11d.pth
+│   ├── trustlock_tfidf_clean_v3.joblib
+│   ├── injecagent_random_forest.joblib
+│   └── benchmark/
+│
 ├── benchmark_import/
 │   ├── data/
+│   │   └── injecagent/
 │   └── src/
-├── models/
-│   ├── trustlock_gin.pth
-│   ├── trustlock_gin_experimental_v2.pth
-│   ├── trustlock_tfidf.joblib
-│   ├── injecagent_random_forest.joblib
-│   ├── benchmark/
-│   └── rag/
+│       ├── datasets/
+│       └── scenarios/
+│
 ├── src/
 │   ├── analyzer/
 │   ├── authorization/
-│   ├── dataset/
 │   ├── graph/
 │   ├── ml/
 │   ├── rag/
@@ -165,117 +438,113 @@ TrustLock/
 │   ├── scenarios/
 │   ├── simulator/
 │   └── telemetry/
+│
 ├── requirements.txt
 └── README.md
 ```
 
-## 7. Installation
+---
 
-Requirements:
+## 9. Installation and Execution
+
+### Requirements
+
 - Python 3.11 recommended.
 - Dependencies listed in `requirements.txt`.
+- Compatible PyTorch and PyTorch Geometric installations.
 
-Install dependencies:
+### Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## 8. Running Demonstration Scenarios
+### Run Demonstration Scenarios
 
-Run the following commands from the project root:
-
-### Normal Workflow
+**Scenario A – Normal Workflow**
 
 ```bash
 python -m src.scenarios.scenario_a_normal
 ```
 
-### Benign Drift
+**Scenario B – Benign Drift**
 
 ```bash
 python -m src.scenarios.scenario_b_drift
 ```
 
-### Suspicious Exploitation
+**Scenario C – Suspicious Exploitation**
 
 ```bash
 python -m src.scenarios.scenario_c_attack
 ```
 
-### Graph Pipeline Validation
+### Validate the Graph Pipeline
 
 ```bash
 python -m src.graph.test_graph
 ```
 
-## 9. Additional Experiments
+### Run Additional Experiments
 
-### Experimental GIN Training
+**Experimental GIN Training**
 
 ```bash
 python -m src.ml.train_experimental
 ```
 
-This saves a separate experimental checkpoint. The original checkpoint should be preserved.
-
-### InjecAgent Random Forest
+**InjecAgent Random Forest**
 
 ```bash
 python -m src.ml.random_forest_injecagent
 ```
 
-### InjecAgent Isolation Forest
+**InjecAgent Isolation Forest**
 
 ```bash
 python -m src.ml.isolation_forest_injecagent
 ```
 
-### Security Retrieval Prototype
+**Security Retrieval Prototype**
 
 ```bash
 python -m src.rag.trustlock_retriever
 ```
 
-The InjecAgent evaluation script uses a custom import-path workaround because both the main project and benchmark use a package named `src`. Refer to the project evaluation instructions for that command.
+---
 
-## 10. Future Work
+## 10. Limitations and Future Scope
 
-The following are planned extensions, not completed features:
+The current implementation has the following limitations:
 
-- Expand graph dataset diversity and collect additional telemetry.
-- Perform stronger group-based and scenario-based model evaluation.
-- Integrate retrieval results into the primary risk engine.
-- Extend the retrieval prototype into a complete generative RAG pipeline.
-- Reduce false positives and calibrate risk thresholds.
-- Connect the framework to a controlled real agent environment.
-- Improve structural baselines for legitimate new interactions.
-- Develop an interactive monitoring dashboard.
-- Conduct latency, scalability and deployment evaluations.
-- Perform ablation studies and broader quantitative evaluation.
-
-## 11. Limitations
-
-- The current simulator uses mocked tools.
-- The telemetry and graph datasets are synthetic.
-- InjecAgent is an indirect prompt-injection benchmark, not an M2M telemetry dataset.
-- The benchmark's benign counterparts are project-generated.
+- Agent interactions and tool operations are simulated.
+- The primary runtime datasets are synthetic.
+- Synthetic labels are based on predefined scenario logic and have not undergone independent expert validation.
 - The graph dataset has limited structural diversity.
-- Some experimental evaluations use random splits and may overestimate generalization.
-- The retrieval prototype is not a complete generative RAG implementation.
-- The dashboard and production deployment are not implemented.
+- InjecAgent is a separate indirect prompt-injection benchmark rather than an M2M telemetry dataset.
+- Some benchmark experiments use random record-level splits.
+- GIN predictions are not consistently correct across all scenarios.
+- The retrieval component is not a fully integrated generative RAG system.
+- Real-world deployment, latency and scalability have not been evaluated.
 
-## 12. References
+### Future Scope
 
-1. Zhan et al., "InjecAgent: Benchmarking Indirect Prompt Injections in Tool-Integrated Large Language Model Agents," Findings of ACL, 2024.
-2. Xu et al., "How Powerful are Graph Neural Networks?", ICLR, 2019.
-3. PyTorch: https://pytorch.org/docs/
-4. PyTorch Geometric: https://pytorch-geometric.readthedocs.io/
-5. NetworkX: https://networkx.org/documentation/
-6. Scikit-learn: https://scikit-learn.org/stable/
+1. Validate the framework using more diverse and representative M2M telemetry.
+2. Improve graph diversity and model generalisation.
+3. Reduce false positives through improved model calibration.
+4. Evaluate the framework in a controlled real-agent environment.
 
 ---
 
-**TrustLock – Project Implementation Documentation**
+## 11. References
 
-This README distinguishes implemented prototype components, separate experimental components and proposed future work. Reported experimental results should not be interpreted as production performance guarantees.
+1. Zhan et al., *InjecAgent: Benchmarking Indirect Prompt Injections in Tool-Integrated Large Language Model Agents*, Findings of ACL, 2024.
+2. Xu et al., *How Powerful are Graph Neural Networks?*, ICLR, 2019.
+3. [PyTorch Documentation](https://pytorch.org/docs/)
+4. [PyTorch Geometric Documentation](https://pytorch-geometric.readthedocs.io/)
+5. [NetworkX Documentation](https://networkx.org/documentation/)
+6. [Scikit-learn Documentation](https://scikit-learn.org/stable/)
+
+---
+
+**TrustLock — Monitoring and Capability-Level Security Enforcement for Multi-Agent Workflows.**
