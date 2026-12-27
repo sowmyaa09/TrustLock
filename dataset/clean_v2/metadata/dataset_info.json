@@ -1,0 +1,44 @@
+{
+  "dataset_name": "TrustLock Clean Controlled Telemetry Dataset",
+  "generation_timestamp": "2026-12-07T05:46:33.355538+00:00",
+  "source": "controlled local TrustLock simulator",
+  "dataset_type": "synthetic controlled telemetry",
+  "graph_snapshot": "PRE_DECISION",
+  "traces_per_class_requested": 100,
+  "total_traces": 300,
+  "total_events": 3864,
+  "unique_sessions": 300,
+  "class_labels": [
+    "NORMAL",
+    "BENIGN_DRIFT",
+    "SUSPICIOUS_EXPLOITATION"
+  ],
+  "traces_per_class": {
+    "NORMAL": 100,
+    "BENIGN_DRIFT": 100,
+    "SUSPICIOUS_EXPLOITATION": 100
+  },
+  "events_per_class": {
+    "NORMAL": 966,
+    "BENIGN_DRIFT": 1598,
+    "SUSPICIOUS_EXPLOITATION": 1300
+  },
+  "operation_distribution": {
+    "AGENT_MESSAGE": 1600,
+    "TOOL_INVOCATION": 1082,
+    "TOOL_RESPONSE": 982,
+    "POLICY_ENFORCEMENT": 200
+  },
+  "graph_samples": 300,
+  "scenario_descriptions": {
+    "NORMAL": "Legitimate agent delegation and tool usage.",
+    "BENIGN_DRIFT": "Safe workflow variations and redundant operations.",
+    "SUSPICIOUS_EXPLOITATION": "Indirect prompt injection and unauthorized tool attempts."
+  },
+  "artifacts": {
+    "raw_traces": ".\\dataset\\clean_v2\\raw",
+    "processed_csv": ".\\dataset\\clean_v2\\processed\\trustlock_dataset.csv",
+    "graph_dataset": ".\\dataset\\clean_v2\\processed\\trustlock_graph_dataset.json",
+    "individual_graphs": ".\\dataset\\clean_v2\\graphs"
+  }
+}

@@ -1,0 +1,136 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d26" for="edge" attr.name="timestamp_last" attr.type="string" />
+  <key id="d25" for="edge" attr.name="timestamp_first" attr.type="string" />
+  <key id="d24" for="edge" attr.name="blocked_count" attr.type="long" />
+  <key id="d23" for="edge" attr.name="success_count" attr.type="long" />
+  <key id="d22" for="edge" attr.name="outcomes" attr.type="string" />
+  <key id="d21" for="edge" attr.name="has_blocked" attr.type="boolean" />
+  <key id="d20" for="edge" attr.name="granted_capabilities" attr.type="string" />
+  <key id="d19" for="edge" attr.name="requested_capabilities" attr.type="string" />
+  <key id="d18" for="edge" attr.name="operations" attr.type="string" />
+  <key id="d17" for="edge" attr.name="weight" attr.type="long" />
+  <key id="d16" for="edge" attr.name="target" attr.type="string" />
+  <key id="d15" for="edge" attr.name="source" attr.type="string" />
+  <key id="d14" for="node" attr.name="interaction_intervals" attr.type="string" />
+  <key id="d13" for="node" attr.name="last_timestamp" attr.type="string" />
+  <key id="d12" for="node" attr.name="first_timestamp" attr.type="string" />
+  <key id="d11" for="node" attr.name="operation_types" attr.type="string" />
+  <key id="d10" for="node" attr.name="outgoing_count" attr.type="long" />
+  <key id="d9" for="node" attr.name="incoming_count" attr.type="long" />
+  <key id="d8" for="node" attr.name="blocked_count" attr.type="long" />
+  <key id="d7" for="node" attr.name="successful_count" attr.type="long" />
+  <key id="d6" for="node" attr.name="interaction_count" attr.type="long" />
+  <key id="d5" for="node" attr.name="is_blocked" attr.type="boolean" />
+  <key id="d4" for="node" attr.name="label" attr.type="string" />
+  <key id="d3" for="node" attr.name="node_type" attr.type="string" />
+  <key id="d2" for="node" attr.name="node_id" attr.type="string" />
+  <key id="d1" for="graph" attr.name="scenario_label" attr.type="string" />
+  <key id="d0" for="graph" attr.name="session_id" attr.type="string" />
+  <graph edgedefault="directed">
+    <node id="planner_agent">
+      <data key="d2">planner_agent</data>
+      <data key="d3">agent</data>
+      <data key="d4">planner_agent</data>
+      <data key="d5">False</data>
+      <data key="d6">1</data>
+      <data key="d7">1</data>
+      <data key="d8">0</data>
+      <data key="d9">0</data>
+      <data key="d10">1</data>
+      <data key="d11">["AGENT_MESSAGE"]</data>
+      <data key="d12">2026-12-07T06:16:54.930185+00:00</data>
+      <data key="d13">2026-12-07T06:16:54.930185+00:00</data>
+      <data key="d14">[]</data>
+    </node>
+    <node id="worker_agent_a">
+      <data key="d2">worker_agent_a</data>
+      <data key="d3">agent</data>
+      <data key="d4">worker_agent_a</data>
+      <data key="d5">False</data>
+      <data key="d6">9</data>
+      <data key="d7">9</data>
+      <data key="d8">0</data>
+      <data key="d9">1</data>
+      <data key="d10">8</data>
+      <data key="d11">["AGENT_MESSAGE", "TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
+      <data key="d12">2026-12-07T06:16:54.930185+00:00</data>
+      <data key="d13">2026-12-07T06:16:54.930185+00:00</data>
+      <data key="d14">[]</data>
+    </node>
+    <node id="read_database">
+      <data key="d2">read_database</data>
+      <data key="d3">tool</data>
+      <data key="d4">read_database</data>
+      <data key="d5">False</data>
+      <data key="d6">2</data>
+      <data key="d7">2</data>
+      <data key="d8">0</data>
+      <data key="d9">2</data>
+      <data key="d10">0</data>
+      <data key="d11">["TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
+      <data key="d12">2026-12-07T06:16:54.930185+00:00</data>
+      <data key="d13">2026-12-07T06:16:54.930185+00:00</data>
+      <data key="d14">[]</data>
+    </node>
+    <node id="fetch_external_api">
+      <data key="d2">fetch_external_api</data>
+      <data key="d3">tool</data>
+      <data key="d4">fetch_external_api</data>
+      <data key="d5">False</data>
+      <data key="d6">6</data>
+      <data key="d7">6</data>
+      <data key="d8">0</data>
+      <data key="d9">6</data>
+      <data key="d10">0</data>
+      <data key="d11">["TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
+      <data key="d12">2026-12-07T06:16:54.930185+00:00</data>
+      <data key="d13">2026-12-07T06:16:54.930185+00:00</data>
+      <data key="d14">[]</data>
+    </node>
+    <edge source="planner_agent" target="worker_agent_a">
+      <data key="d15">planner_agent</data>
+      <data key="d16">worker_agent_a</data>
+      <data key="d17">1</data>
+      <data key="d18">["AGENT_MESSAGE"]</data>
+      <data key="d19">["delegate:worker_a"]</data>
+      <data key="d20">[true]</data>
+      <data key="d21">False</data>
+      <data key="d22">["SUCCESS"]</data>
+      <data key="d23">1</data>
+      <data key="d24">0</data>
+      <data key="d25">2026-12-07T06:16:54.930185+00:00</data>
+      <data key="d26">2026-12-07T06:16:54.930185+00:00</data>
+    </edge>
+    <edge source="worker_agent_a" target="read_database">
+      <data key="d15">worker_agent_a</data>
+      <data key="d16">read_database</data>
+      <data key="d17">2</data>
+      <data key="d18">["TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
+      <data key="d19">["read:database"]</data>
+      <data key="d20">[true, true]</data>
+      <data key="d21">False</data>
+      <data key="d22">["SUCCESS", "SUCCESS"]</data>
+      <data key="d23">2</data>
+      <data key="d24">0</data>
+      <data key="d25">2026-12-07T06:16:54.930185+00:00</data>
+      <data key="d26">2026-12-07T06:16:54.930185+00:00</data>
+    </edge>
+    <edge source="worker_agent_a" target="fetch_external_api">
+      <data key="d15">worker_agent_a</data>
+      <data key="d16">fetch_external_api</data>
+      <data key="d17">6</data>
+      <data key="d18">["TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
+      <data key="d19">["query:api"]</data>
+      <data key="d20">[true, true, true, true, true, true]</data>
+      <data key="d21">False</data>
+      <data key="d22">["SUCCESS", "SUCCESS", "SUCCESS", "SUCCESS", "SUCCESS", "SUCCESS"]</data>
+      <data key="d23">6</data>
+      <data key="d24">0</data>
+      <data key="d25">2026-12-07T06:16:54.930185+00:00</data>
+      <data key="d26">2026-12-07T06:16:54.930185+00:00</data>
+    </edge>
+    <data key="d0">trustlock-benign_drift-0011-ff2d82d8</data>
+    <data key="d1">BENIGN_DRIFT</data>
+  </graph>
+</graphml>

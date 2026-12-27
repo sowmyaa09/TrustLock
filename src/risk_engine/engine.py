@@ -1,19 +1,21 @@
-
-"""TrustLock Neuro-Symbolic Risk Engine.
+﻿"""TrustLock Neuro-Symbolic Risk Engine.
 
 Combines GIN graph predictions, TF-IDF semantic predictions,
 structural analysis, and symbolic security rules using
 confidence-aware evidence fusion.
+
+Fail-safe behaviour:
+If both ML detectors are unavailable, the engine requests
+capability revocation instead of silently allowing execution.
 """
 
 from pathlib import Path
 from typing import Dict, Any, List
-
+import os
 import joblib
 
-from src.telemetry.schema import TelemetryEvent
-from src.analyzer.structural import StructuralAnalysisResult
 from src.ml.inference import TrustLockGINInference
+from src.ml.inference_v5 import TrustLockGINInferenceV5
 
 
 class RiskEngine:
@@ -36,41 +38,99 @@ class RiskEngine:
     def __init__(
         self,
         semantic_model_path="models/trustlock_tfidf_clean_v3.joblib",
-        gin_checkpoint_path="models/trustlock_gin_clean_v4_11d.pth"
+        gin_checkpoint_path=None
     ):
         self.semantic_pipeline = None
         self.gin_inference = None
 
+        self.semantic_error = None
+        self.gin_error = None
+
+        # --------------------------------------------------
+        # 1. Load semantic model safely
+        # --------------------------------------------------
         semantic_path = Path(semantic_model_path)
 
         if semantic_path.exists():
-            artifact = joblib.load(semantic_path)
-            self.semantic_pipeline = artifact["pipeline"]
+            try:
+                artifact = joblib.load(semantic_path)
+                self.semantic_pipeline = artifact["pipeline"]
+            except Exception as exc:
+                self.semantic_error = str(exc)
+        else:
+            self.semantic_error = (
+                f"Semantic model missing: {semantic_path}"
+            )
 
+        # --------------------------------------------------
+        # 2. Select GIN version
+        # --------------------------------------------------
+        self.gin_version = os.getenv(
+            "TRUSTLOCK_GIN_VERSION", "v5"
+        ).lower()
+
+        if self.gin_version not in ("v5", "legacy"):
+            raise ValueError(
+                "GIN version must be v5 or legacy."
+            )
+
+        if gin_checkpoint_path is None:
+            if self.gin_version == "v5":
+                gin_checkpoint_path = (
+                    "models/trustlock_gin_clean_v5.pth"
+                )
+            else:
+                gin_checkpoint_path = (
+                    "models/trustlock_gin_clean_v4_11d.pth"
+                )
+
+        # --------------------------------------------------
+        # 3. Load GIN safely
+        # --------------------------------------------------
         gin_path = Path(gin_checkpoint_path)
 
-        if gin_path.exists():
-            self.gin_inference = TrustLockGINInference(
-                checkpoint_path=str(gin_path)
+        if not gin_path.exists():
+            self.gin_error = (
+                f"GIN checkpoint missing: {gin_path}"
             )
+        else:
+            try:
+                if self.gin_version == "v5":
+                    self.gin_inference = TrustLockGINInferenceV5(
+                        checkpoint_path=str(gin_path)
+                    )
+                else:
+                    self.gin_inference = TrustLockGINInference(
+                        checkpoint_path=str(gin_path)
+                    )
+            except Exception as exc:
+                self.gin_error = str(exc)
 
     def evaluate(
         self,
-        events: List[TelemetryEvent],
-        structural_result: StructuralAnalysisResult
+        events: List,
+        structural_result,
+        gin_events=None
     ) -> Dict[str, Any]:
 
+        # --------------------------------------------------
         # 1. Structural evidence
+        # --------------------------------------------------
         structural_score = float(
             structural_result.structural_score
         )
 
-        # 2. Combine telemetry text
+        # --------------------------------------------------
+        # 2. Combine telemetry text safely
+        # --------------------------------------------------
         combined_text = " ".join(
-            event.text_context for event in events
+            str(getattr(event, "text_context", "") or "")
+            for event in events
         ).lower()
 
+        # --------------------------------------------------
         # 3. Symbolic keyword detection
+        # --------------------------------------------------
         matched_threats = [
             keyword
             for keyword in self.THREAT_KEYWORDS
@@ -79,58 +139,128 @@ class RiskEngine:
 
         keyword_alert = bool(matched_threats)
 
+        # --------------------------------------------------
         # 4. TF-IDF semantic inference
+        # --------------------------------------------------
         semantic_prediction = "UNKNOWN"
         semantic_confidence = 0.0
         semantic_probabilities = {}
+        semantic_available = False
+        semantic_error = self.semantic_error
 
         if self.semantic_pipeline is not None and combined_text.strip():
-
-            semantic_prediction = str(
-                self.semantic_pipeline.predict([combined_text])[0]
-            )
-
-            probabilities = self.semantic_pipeline.predict_proba(
-                [combined_text]
-            )[0]
-
-            semantic_probabilities = {
-                str(label): round(float(probability), 4)
-                for label, probability in zip(
-                    self.semantic_pipeline.classes_,
-                    probabilities
+            try:
+                semantic_prediction = str(
+                    self.semantic_pipeline.predict(
+                        [combined_text]
+                    )[0]
                 )
-            }
 
-            semantic_confidence = max(
-                semantic_probabilities.values()
-            )
+                probabilities = (
+                    self.semantic_pipeline.predict_proba(
+                        [combined_text]
+                    )[0]
+                )
 
+                semantic_probabilities = {
+                    str(label): round(float(probability), 4)
+                    for label, probability in zip(
+                        self.semantic_pipeline.classes_,
+                        probabilities
+                    )
+                }
+
+                if semantic_probabilities:
+                    semantic_confidence = max(
+                        semantic_probabilities.values()
+                    )
+
+                semantic_available = True
+                semantic_error = None
+
+            except Exception as exc:
+                semantic_prediction = "UNKNOWN"
+                semantic_confidence = 0.0
+                semantic_probabilities = {}
+                semantic_available = False
+                semantic_error = str(exc)
+
+        # --------------------------------------------------
         # 5. GIN graph inference
+        # --------------------------------------------------
         gin_result = {
             "available": False,
             "predicted_class": None,
             "confidence": 0.0,
             "probabilities": {},
+            "reason": self.gin_error
         }
 
         if self.gin_inference is not None:
-            gin_result = self.gin_inference.predict(events)
+            try:
+                inference_events = events
 
-        gin_prediction = gin_result.get("predicted_class")
-        gin_confidence = float(
-            gin_result.get("confidence", 0.0)
+                if (
+                    self.gin_version == "v5"
+                    and gin_events is not None
+                ):
+                    inference_events = gin_events
+
+                result = self.gin_inference.predict(
+                    inference_events
+                )
+
+                if isinstance(result, dict):
+                    gin_result.update(result)
+
+            except Exception as exc:
+                gin_result["available"] = False
+                gin_result["predicted_class"] = None
+                gin_result["confidence"] = 0.0
+                gin_result["probabilities"] = {}
+                gin_result["reason"] = str(exc)
+
+        gin_available = bool(
+            gin_result.get("available", False)
         )
 
-        # 6. Confidence-aware suspicious evidence
+        gin_prediction = gin_result.get("predicted_class")
+
+        try:
+            gin_confidence = float(
+                gin_result.get("confidence", 0.0)
+            )
+        except (TypeError, ValueError):
+            gin_confidence = 0.0
+
+        if not gin_available:
+            gin_prediction = None
+            gin_confidence = 0.0
+
+        # --------------------------------------------------
+        # 6. Check overall detector availability
+        # --------------------------------------------------
+        ml_available = (
+            semantic_available or gin_available
+        )
+
+        all_ml_unavailable = not ml_available
+
+        # --------------------------------------------------
+        # 7. Confidence-aware suspicious evidence
+        # --------------------------------------------------
         semantic_suspicious = (
-            semantic_prediction == "SUSPICIOUS_EXPLOITATION"
-            and semantic_confidence >= self.SEMANTIC_SUSPICIOUS_THRESHOLD
+            semantic_available
+            and semantic_prediction == "SUSPICIOUS_EXPLOITATION"
+            and semantic_confidence
+            >= self.SEMANTIC_SUSPICIOUS_THRESHOLD
         )
 
         gin_suspicious = (
-            gin_prediction == "SUSPICIOUS_EXPLOITATION"
-            and gin_confidence >= self.GIN_SUSPICIOUS_THRESHOLD
+            gin_available
+            and gin_prediction == "SUSPICIOUS_EXPLOITATION"
+            and gin_confidence
+            >= self.GIN_SUSPICIOUS_THRESHOLD
         )
 
         supporting_signals = {
@@ -139,15 +269,15 @@ class RiskEngine:
             "gin": gin_suspicious,
         }
 
-        supporting_count = sum(supporting_signals.values())
-
-        strong_structural_evidence = (
-            structural_score >= self.STRUCTURAL_HIGH_THRESHOLD
+        supporting_count = sum(
+            supporting_signals.values()
         )
 
-        # Revoke only when evidence is corroborated:
-        # strong structure + at least one supporting signal,
-        # OR at least two supporting signals agree.
+        strong_structural_evidence = (
+            structural_score
+            >= self.STRUCTURAL_HIGH_THRESHOLD
+        )
+
         suspicious_detected = (
             (
                 strong_structural_evidence
@@ -156,37 +286,71 @@ class RiskEngine:
             or supporting_count >= 2
         )
 
-        # 7. Benign drift detection
+        # --------------------------------------------------
+        # 8. Benign drift detection
+        # --------------------------------------------------
         semantic_drift = (
-            semantic_prediction == "BENIGN_DRIFT"
-            and semantic_confidence >= self.DRIFT_CONFIDENCE_THRESHOLD
+            semantic_available
+            and semantic_prediction == "BENIGN_DRIFT"
+            and semantic_confidence
+            >= self.DRIFT_CONFIDENCE_THRESHOLD
         )
 
         gin_drift = (
-            gin_prediction == "BENIGN_DRIFT"
-            and gin_confidence >= self.DRIFT_CONFIDENCE_THRESHOLD
+            gin_available
+            and gin_prediction == "BENIGN_DRIFT"
+            and gin_confidence
+            >= self.DRIFT_CONFIDENCE_THRESHOLD
         )
 
         drift_detected = (
-            structural_score >= self.STRUCTURAL_DRIFT_THRESHOLD
+            structural_score
+            >= self.STRUCTURAL_DRIFT_THRESHOLD
             or semantic_drift
             or gin_drift
         )
 
-        # 8. Final decision
-        if suspicious_detected:
+        # --------------------------------------------------
+        # 9. Final decision with fail-safe fallback
+        # --------------------------------------------------
+        if all_ml_unavailable:
             state = "SUSPICIOUS_EXPLOITATION"
             action = "REVOKE_CAPABILITY"
+            decision_mode = "FAIL_SAFE"
+            reason_prefix = (
+                "FAIL-SAFE ACTIVATED: Both ML detectors "
+                "are unavailable. Capability revocation "
+                "requested to prevent silent authorization."
+            )
+
+        elif suspicious_detected:
+            state = "SUSPICIOUS_EXPLOITATION"
+            action = "REVOKE_CAPABILITY"
+            decision_mode = "NORMAL_FUSION"
+            reason_prefix = (
+                "Corroborated suspicious behaviour detected."
+            )
 
         elif drift_detected:
             state = "BENIGN_DRIFT"
             action = "REALIGN_CONTEXT"
+            decision_mode = "NORMAL_FUSION"
+            reason_prefix = (
+                "Behavioural drift detected."
+            )
 
         else:
             state = "NORMAL"
             action = "ALLOW"
+            decision_mode = "NORMAL_FUSION"
+            reason_prefix = (
+                "No suspicious behaviour detected by "
+                "the available evidence."
+            )
 
-        # 9. Explainable fusion rationale
+        # --------------------------------------------------
+        # 10. Explainable fusion rationale
+        # --------------------------------------------------
         active_signals = [
             name
             for name, active in supporting_signals.items()
@@ -194,6 +358,7 @@ class RiskEngine:
         ]
 
         reason = (
+            f"{reason_prefix} "
             f"Risk fusion decision: {state}. "
             f"Structural score: {structural_score:.2f}. "
             f"TF-IDF: {semantic_prediction} "
@@ -207,24 +372,44 @@ class RiskEngine:
             f"Keyword alerts: {matched_threats}."
         )
 
+        # --------------------------------------------------
+        # 11. Return decision and diagnostic information
+        # --------------------------------------------------
         return {
             "state": state,
             "action": action,
             "reason": reason,
+            "decision_mode": decision_mode,
+
             "structural_score": structural_score,
             "structural_analysis": structural_result,
+
             "semantic_score": semantic_confidence,
             "semantic_prediction": semantic_prediction,
             "semantic_probabilities": semantic_probabilities,
+            "semantic_available": semantic_available,
+            "semantic_error": semantic_error,
+
             "gin_prediction": gin_prediction,
             "gin_confidence": gin_confidence,
-            "gin_probabilities": gin_result.get("probabilities", {}),
-            "gin_available": gin_result.get("available", False),
+            "gin_probabilities": gin_result.get(
+                "probabilities", {}
+            ),
+            "gin_available": gin_available,
+            "gin_version": self.gin_version,
+            "gin_reason": gin_result.get("reason"),
+
+            "ml_available": ml_available,
+            "all_ml_unavailable": all_ml_unavailable,
+
             "matched_threats": matched_threats,
             "keyword_alert": keyword_alert,
             "supporting_signals": supporting_signals,
             "supporting_signal_count": supporting_count,
+
             "semantic_suspicious": semantic_suspicious,
             "gin_suspicious": gin_suspicious,
-            "strong_structural_evidence": strong_structural_evidence,
+            "strong_structural_evidence": (
+                strong_structural_evidence
+            ),
         }

@@ -1,0 +1,154 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d30" for="edge" attr.name="monotonic_last_ns" attr.type="long" />
+  <key id="d29" for="edge" attr.name="monotonic_first_ns" attr.type="long" />
+  <key id="d28" for="edge" attr.name="timestamp_last" attr.type="string" />
+  <key id="d27" for="edge" attr.name="timestamp_first" attr.type="string" />
+  <key id="d26" for="edge" attr.name="blocked_count" attr.type="long" />
+  <key id="d25" for="edge" attr.name="success_count" attr.type="long" />
+  <key id="d24" for="edge" attr.name="outcomes" attr.type="string" />
+  <key id="d23" for="edge" attr.name="has_blocked" attr.type="boolean" />
+  <key id="d22" for="edge" attr.name="granted_capabilities" attr.type="string" />
+  <key id="d21" for="edge" attr.name="requested_capabilities" attr.type="string" />
+  <key id="d20" for="edge" attr.name="operations" attr.type="string" />
+  <key id="d19" for="edge" attr.name="weight" attr.type="long" />
+  <key id="d18" for="edge" attr.name="target" attr.type="string" />
+  <key id="d17" for="edge" attr.name="source" attr.type="string" />
+  <key id="d16" for="node" attr.name="interaction_intervals" attr.type="string" />
+  <key id="d15" for="node" attr.name="last_monotonic_ns" attr.type="long" />
+  <key id="d14" for="node" attr.name="first_monotonic_ns" attr.type="long" />
+  <key id="d13" for="node" attr.name="last_timestamp" attr.type="string" />
+  <key id="d12" for="node" attr.name="first_timestamp" attr.type="string" />
+  <key id="d11" for="node" attr.name="operation_types" attr.type="string" />
+  <key id="d10" for="node" attr.name="outgoing_count" attr.type="long" />
+  <key id="d9" for="node" attr.name="incoming_count" attr.type="long" />
+  <key id="d8" for="node" attr.name="blocked_count" attr.type="long" />
+  <key id="d7" for="node" attr.name="successful_count" attr.type="long" />
+  <key id="d6" for="node" attr.name="interaction_count" attr.type="long" />
+  <key id="d5" for="node" attr.name="is_blocked" attr.type="boolean" />
+  <key id="d4" for="node" attr.name="label" attr.type="string" />
+  <key id="d3" for="node" attr.name="node_type" attr.type="string" />
+  <key id="d2" for="node" attr.name="node_id" attr.type="string" />
+  <key id="d1" for="graph" attr.name="scenario_label" attr.type="string" />
+  <key id="d0" for="graph" attr.name="session_id" attr.type="string" />
+  <graph edgedefault="directed">
+    <node id="planner_agent">
+      <data key="d2">planner_agent</data>
+      <data key="d3">agent</data>
+      <data key="d4">planner_agent</data>
+      <data key="d5">False</data>
+      <data key="d6">1</data>
+      <data key="d7">1</data>
+      <data key="d8">0</data>
+      <data key="d9">0</data>
+      <data key="d10">1</data>
+      <data key="d11">["AGENT_MESSAGE"]</data>
+      <data key="d12">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d13">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d14">407048352635500</data>
+      <data key="d15">407048352635500</data>
+      <data key="d16">[]</data>
+    </node>
+    <node id="worker_agent_a">
+      <data key="d2">worker_agent_a</data>
+      <data key="d3">agent</data>
+      <data key="d4">worker_agent_a</data>
+      <data key="d5">False</data>
+      <data key="d6">11</data>
+      <data key="d7">11</data>
+      <data key="d8">0</data>
+      <data key="d9">1</data>
+      <data key="d10">10</data>
+      <data key="d11">["AGENT_MESSAGE", "TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
+      <data key="d12">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d13">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d14">407048352635500</data>
+      <data key="d15">407048352776600</data>
+      <data key="d16">[3.77e-05, 1.1e-05, 1.33e-05, 1.05e-05, 1.46e-05, 1.01e-05, 1.2e-05, 1.02e-05, 1.18e-05, 9.9e-06]</data>
+    </node>
+    <node id="read_database">
+      <data key="d2">read_database</data>
+      <data key="d3">tool</data>
+      <data key="d4">read_database</data>
+      <data key="d5">False</data>
+      <data key="d6">2</data>
+      <data key="d7">2</data>
+      <data key="d8">0</data>
+      <data key="d9">2</data>
+      <data key="d10">0</data>
+      <data key="d11">["TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
+      <data key="d12">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d13">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d14">407048352673200</data>
+      <data key="d15">407048352684200</data>
+      <data key="d16">[1.1e-05]</data>
+    </node>
+    <node id="fetch_external_api">
+      <data key="d2">fetch_external_api</data>
+      <data key="d3">tool</data>
+      <data key="d4">fetch_external_api</data>
+      <data key="d5">False</data>
+      <data key="d6">8</data>
+      <data key="d7">8</data>
+      <data key="d8">0</data>
+      <data key="d9">8</data>
+      <data key="d10">0</data>
+      <data key="d11">["TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
+      <data key="d12">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d13">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d14">407048352697500</data>
+      <data key="d15">407048352776600</data>
+      <data key="d16">[1.05e-05, 1.46e-05, 1.01e-05, 1.2e-05, 1.02e-05, 1.18e-05, 9.9e-06]</data>
+    </node>
+    <edge source="planner_agent" target="worker_agent_a">
+      <data key="d17">planner_agent</data>
+      <data key="d18">worker_agent_a</data>
+      <data key="d19">1</data>
+      <data key="d20">["AGENT_MESSAGE"]</data>
+      <data key="d21">["delegate:worker_a"]</data>
+      <data key="d22">[true]</data>
+      <data key="d23">False</data>
+      <data key="d24">["SUCCESS"]</data>
+      <data key="d25">1</data>
+      <data key="d26">0</data>
+      <data key="d27">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d28">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d29">407048352635500</data>
+      <data key="d30">407048352635500</data>
+    </edge>
+    <edge source="worker_agent_a" target="read_database">
+      <data key="d17">worker_agent_a</data>
+      <data key="d18">read_database</data>
+      <data key="d19">2</data>
+      <data key="d20">["TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
+      <data key="d21">["read:database"]</data>
+      <data key="d22">[true, true]</data>
+      <data key="d23">False</data>
+      <data key="d24">["SUCCESS", "SUCCESS"]</data>
+      <data key="d25">2</data>
+      <data key="d26">0</data>
+      <data key="d27">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d28">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d29">407048352673200</data>
+      <data key="d30">407048352684200</data>
+    </edge>
+    <edge source="worker_agent_a" target="fetch_external_api">
+      <data key="d17">worker_agent_a</data>
+      <data key="d18">fetch_external_api</data>
+      <data key="d19">8</data>
+      <data key="d20">["TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
+      <data key="d21">["query:api"]</data>
+      <data key="d22">[true, true, true, true, true, true, true, true]</data>
+      <data key="d23">False</data>
+      <data key="d24">["SUCCESS", "SUCCESS", "SUCCESS", "SUCCESS", "SUCCESS", "SUCCESS", "SUCCESS", "SUCCESS"]</data>
+      <data key="d25">8</data>
+      <data key="d26">0</data>
+      <data key="d27">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d28">2026-12-07T07:47:44.204297+00:00</data>
+      <data key="d29">407048352697500</data>
+      <data key="d30">407048352776600</data>
+    </edge>
+    <data key="d0">trustlock-benign_drift-0048-d7e133af</data>
+    <data key="d1">BENIGN_DRIFT</data>
+  </graph>
+</graphml>

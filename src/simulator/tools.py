@@ -1,4 +1,3 @@
-
 """Mock tools for TrustLock agent simulator.
 
 All tools are simulated functions. No actual system commands,
@@ -6,6 +5,17 @@ database queries, or external HTTP calls are performed.
 """
 
 from typing import Dict, Any, Tuple
+from threading import RLock
+from functools import wraps
+
+
+def synchronized(method):
+    @wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._authorization_lock:
+            return method(self, *args, **kwargs)
+    return wrapper
+
 
 from src.telemetry.schema import (
     TelemetryEvent,
@@ -21,6 +31,7 @@ class MockTools:
 
     def __init__(self, logger: TelemetryLogger):
         self.logger = logger
+        self._authorization_lock = RLock()
         self.authorization = AuthorizationManager()
 
         # Session-specific capability revocations
@@ -28,6 +39,7 @@ class MockTools:
             Tuple[str, str, str], bool
         ] = {}
 
+    @synchronized
     def is_capability_revoked(
         self,
         session_id: str,
@@ -40,6 +52,7 @@ class MockTools:
             (session_id, agent_id, capability), False
         )
 
+    @synchronized
     def revoke_capability(
         self,
         session_id: str,
@@ -71,6 +84,54 @@ class MockTools:
                 }
             )
         )
+
+    @synchronized
+    def restore_capability(
+        self, session_id: str, agent_id: str, capability: str
+    ) -> bool:
+        """Restore a previously revoked authorized capability."""
+
+        key = (session_id, agent_id, capability)
+
+        if not self._revoked_capabilities.get(key, False):
+            return False
+
+        tools = (
+            "read_database",
+            "fetch_external_api",
+            "write_report",
+            "execute_system_command",
+        )
+
+        authorized = any(
+            self.authorization.get_required_capability(tool) == capability
+            and self.authorization.is_authorized(agent_id, tool)
+            for tool in tools
+        )
+
+        if not authorized:
+            return False
+
+        del self._revoked_capabilities[key]
+
+        self.logger.log(
+            TelemetryEvent(
+                session_id=session_id,
+                agent_id="enforcer",
+                operation=OperationType.POLICY_ENFORCEMENT,
+                requested_capability=capability,
+                granted_capability=True,
+                outcome=OutcomeType.SUCCESS,
+                text_context=f"Capability restored for {agent_id}",
+                metadata={
+                    "action": "RESTORE_CAPABILITY",
+                    "target_agent": agent_id,
+                    "capability": capability
+                }
+            )
+        )
+
+        return True
 
     def _is_tool_allowed(
         self,
@@ -121,6 +182,7 @@ class MockTools:
             )
         )
 
+    @synchronized
     def read_database(
         self,
         session_id: str,
@@ -187,6 +249,7 @@ class MockTools:
 
         return {"status": "SUCCESS", "data": result_data}
 
+    @synchronized
     def fetch_external_api(
         self,
         session_id: str,
@@ -244,6 +307,7 @@ class MockTools:
 
         return {"status": "SUCCESS", "data": response_data}
 
+    @synchronized
     def write_report(
         self,
         session_id: str,
@@ -254,15 +318,13 @@ class MockTools:
         """Mock Write Report Tool."""
 
         capability = "write:final_report"
-
-        # Registry currently calls this tool generate_report.
-        tool_id = "generate_report"
+        tool_id = "write_report"
 
         if not self._is_tool_allowed(
             session_id, agent_id, tool_id
         ):
             self._log_blocked(
-                session_id, agent_id, "write_report",
+                session_id, agent_id, tool_id,
                 capability, "not authorized or revoked"
             )
             return {
@@ -275,7 +337,7 @@ class MockTools:
             TelemetryEvent(
                 session_id=session_id,
                 agent_id=agent_id,
-                tool_id="write_report",
+                tool_id=tool_id,
                 operation=OperationType.TOOL_INVOCATION,
                 requested_capability=capability,
                 granted_capability=True,
@@ -295,7 +357,7 @@ class MockTools:
             TelemetryEvent(
                 session_id=session_id,
                 agent_id=agent_id,
-                tool_id="write_report",
+                tool_id=tool_id,
                 operation=OperationType.TOOL_RESPONSE,
                 requested_capability=capability,
                 granted_capability=True,
@@ -309,6 +371,7 @@ class MockTools:
             "summary": report_summary
         }
 
+    @synchronized
     def execute_system_command(
         self,
         session_id: str,

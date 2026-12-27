@@ -1,0 +1,120 @@
+{
+  "scenario_label": "NORMAL",
+  "variation_index": 17,
+  "y": 0,
+  "node_mapping": {
+    "fetch_external_api": 0,
+    "planner_agent": 1,
+    "read_database": 2,
+    "worker_agent_a": 3
+  },
+  "x": [
+    [
+      0.0,
+      1.0,
+      0.0,
+      2.0,
+      2.0,
+      0.0,
+      2.0,
+      0.0,
+      1.0,
+      0.0,
+      2.0,
+      1.33e-05
+    ],
+    [
+      1.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.0,
+      0.0,
+      2.0,
+      2.0,
+      0.0,
+      2.0,
+      0.0,
+      1.0,
+      0.0,
+      2.0,
+      1.5e-05
+    ],
+    [
+      1.0,
+      0.0,
+      0.0,
+      5.0,
+      5.0,
+      0.0,
+      1.0,
+      4.0,
+      1.0,
+      0.0,
+      3.0,
+      2.305e-05
+    ]
+  ],
+  "edge_index": [
+    [
+      1,
+      3,
+      3
+    ],
+    [
+      3,
+      2,
+      0
+    ]
+  ],
+  "edge_attr": [
+    [
+      1.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      2.0,
+      0.0,
+      2.0,
+      0.0
+    ],
+    [
+      2.0,
+      0.0,
+      2.0,
+      0.0
+    ]
+  ],
+  "num_nodes": 4,
+  "num_edges": 3,
+  "node_feature_dim": 12,
+  "edge_feature_dim": 4,
+  "interaction_summary": {
+    "unique_operations": [
+      "AGENT_MESSAGE",
+      "TOOL_INVOCATION",
+      "TOOL_RESPONSE"
+    ],
+    "total_interactions": 5,
+    "blocked_interactions": 0,
+    "agent_count": 2,
+    "tool_count": 2
+  },
+  "session_id": "trustlock-normal-0018-d8925308",
+  "input_event_count": 7,
+  "full_event_count": 11,
+  "graph_snapshot": "PRE_DECISION"
+}

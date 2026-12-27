@@ -43,11 +43,11 @@
       <data key="d9">0</data>
       <data key="d10">2</data>
       <data key="d11">["AGENT_MESSAGE"]</data>
-      <data key="d12">2026-12-08T02:39:32.013913+00:00</data>
-      <data key="d13">2026-12-08T02:39:32.027505+00:00</data>
-      <data key="d14">474956150665300</data>
-      <data key="d15">474956163153200</data>
-      <data key="d16">[0.0124879]</data>
+      <data key="d12">2026-12-24T03:38:32.643008+00:00</data>
+      <data key="d13">2026-12-24T03:38:32.732796+00:00</data>
+      <data key="d14">38409862690000</data>
+      <data key="d15">38409946215500</data>
+      <data key="d16">[0.0835255]</data>
     </node>
     <node id="worker_agent_a">
       <data key="d2">worker_agent_a</data>
@@ -60,11 +60,11 @@
       <data key="d9">1</data>
       <data key="d10">2</data>
       <data key="d11">["AGENT_MESSAGE", "TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
-      <data key="d12">2026-12-08T02:39:32.013913+00:00</data>
-      <data key="d13">2026-12-08T02:39:32.013913+00:00</data>
-      <data key="d14">474956150665300</data>
-      <data key="d15">474956150712000</data>
-      <data key="d16">[3.84e-05, 8.3e-06]</data>
+      <data key="d12">2026-12-24T03:38:32.643008+00:00</data>
+      <data key="d13">2026-12-24T03:38:32.643008+00:00</data>
+      <data key="d14">38409862690000</data>
+      <data key="d15">38409862824000</data>
+      <data key="d16">[0.0001087, 2.53e-05]</data>
     </node>
     <node id="read_database">
       <data key="d2">read_database</data>
@@ -77,11 +77,11 @@
       <data key="d9">2</data>
       <data key="d10">0</data>
       <data key="d11">["TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
-      <data key="d12">2026-12-08T02:39:32.013913+00:00</data>
-      <data key="d13">2026-12-08T02:39:32.013913+00:00</data>
-      <data key="d14">474956150703700</data>
-      <data key="d15">474956150712000</data>
-      <data key="d16">[8.3e-06]</data>
+      <data key="d12">2026-12-24T03:38:32.643008+00:00</data>
+      <data key="d13">2026-12-24T03:38:32.643008+00:00</data>
+      <data key="d14">38409862798700</data>
+      <data key="d15">38409862824000</data>
+      <data key="d16">[2.53e-05]</data>
     </node>
     <node id="worker_agent_b">
       <data key="d2">worker_agent_b</data>
@@ -94,11 +94,11 @@
       <data key="d9">1</data>
       <data key="d10">2</data>
       <data key="d11">["AGENT_MESSAGE", "TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
-      <data key="d12">2026-12-08T02:39:32.027505+00:00</data>
-      <data key="d13">2026-12-08T02:39:32.027505+00:00</data>
-      <data key="d14">474956163153200</data>
-      <data key="d15">474956163198700</data>
-      <data key="d16">[3.64e-05, 9.1e-06]</data>
+      <data key="d12">2026-12-24T03:38:32.732796+00:00</data>
+      <data key="d13">2026-12-24T03:38:32.732796+00:00</data>
+      <data key="d14">38409946215500</data>
+      <data key="d15">38409946732600</data>
+      <data key="d16">[0.0004993, 1.78e-05]</data>
     </node>
     <node id="write_report">
       <data key="d2">write_report</data>
@@ -111,11 +111,11 @@
       <data key="d9">2</data>
       <data key="d10">0</data>
       <data key="d11">["TOOL_INVOCATION", "TOOL_RESPONSE"]</data>
-      <data key="d12">2026-12-08T02:39:32.027505+00:00</data>
-      <data key="d13">2026-12-08T02:39:32.027505+00:00</data>
-      <data key="d14">474956163189600</data>
-      <data key="d15">474956163198700</data>
-      <data key="d16">[9.1e-06]</data>
+      <data key="d12">2026-12-24T03:38:32.732796+00:00</data>
+      <data key="d13">2026-12-24T03:38:32.732796+00:00</data>
+      <data key="d14">38409946714800</data>
+      <data key="d15">38409946732600</data>
+      <data key="d16">[1.78e-05]</data>
     </node>
     <edge source="planner_agent" target="worker_agent_a">
       <data key="d17">planner_agent</data>
@@ -128,10 +128,10 @@
       <data key="d24">["SUCCESS"]</data>
       <data key="d25">1</data>
       <data key="d26">0</data>
-      <data key="d27">2026-12-08T02:39:32.013913+00:00</data>
-      <data key="d28">2026-12-08T02:39:32.013913+00:00</data>
-      <data key="d29">474956150665300</data>
-      <data key="d30">474956150665300</data>
+      <data key="d27">2026-12-24T03:38:32.643008+00:00</data>
+      <data key="d28">2026-12-24T03:38:32.643008+00:00</data>
+      <data key="d29">38409862690000</data>
+      <data key="d30">38409862690000</data>
     </edge>
     <edge source="planner_agent" target="worker_agent_b">
       <data key="d17">planner_agent</data>
@@ -144,10 +144,10 @@
       <data key="d24">["SUCCESS"]</data>
       <data key="d25">1</data>
       <data key="d26">0</data>
-      <data key="d27">2026-12-08T02:39:32.027505+00:00</data>
-      <data key="d28">2026-12-08T02:39:32.027505+00:00</data>
-      <data key="d29">474956163153200</data>
-      <data key="d30">474956163153200</data>
+      <data key="d27">2026-12-24T03:38:32.732796+00:00</data>
+      <data key="d28">2026-12-24T03:38:32.732796+00:00</data>
+      <data key="d29">38409946215500</data>
+      <data key="d30">38409946215500</data>
     </edge>
     <edge source="worker_agent_a" target="read_database">
       <data key="d17">worker_agent_a</data>
@@ -160,10 +160,10 @@
       <data key="d24">["SUCCESS", "SUCCESS"]</data>
       <data key="d25">2</data>
       <data key="d26">0</data>
-      <data key="d27">2026-12-08T02:39:32.013913+00:00</data>
-      <data key="d28">2026-12-08T02:39:32.013913+00:00</data>
-      <data key="d29">474956150703700</data>
-      <data key="d30">474956150712000</data>
+      <data key="d27">2026-12-24T03:38:32.643008+00:00</data>
+      <data key="d28">2026-12-24T03:38:32.643008+00:00</data>
+      <data key="d29">38409862798700</data>
+      <data key="d30">38409862824000</data>
     </edge>
     <edge source="worker_agent_b" target="write_report">
       <data key="d17">worker_agent_b</data>
@@ -176,10 +176,10 @@
       <data key="d24">["SUCCESS", "SUCCESS"]</data>
       <data key="d25">2</data>
       <data key="d26">0</data>
-      <data key="d27">2026-12-08T02:39:32.027505+00:00</data>
-      <data key="d28">2026-12-08T02:39:32.027505+00:00</data>
-      <data key="d29">474956163189600</data>
-      <data key="d30">474956163198700</data>
+      <data key="d27">2026-12-24T03:38:32.732796+00:00</data>
+      <data key="d28">2026-12-24T03:38:32.732796+00:00</data>
+      <data key="d29">38409946714800</data>
+      <data key="d30">38409946732600</data>
     </edge>
     <data key="d0">session-scenario-a</data>
     <data key="d1">NORMAL</data>

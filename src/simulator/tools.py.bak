@@ -1,0 +1,114 @@
+Copy-Item src/simulator/tools.py src/simulator/tools.py.bak
+
+@'
+from pathlib import Path
+import ast
+
+path = Path("src/simulator/tools.py")
+code = path.read_text(encoding="utf-8")
+
+old = "from typing import Dict, Any, Tuple"
+new = """from typing import Dict, Any, Tuple
+from threading import RLock
+from functools import wraps
+
+
+def synchronized(method):
+    @wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._authorization_lock:
+            return method(self, *args, **kwargs)
+    return wrapper
+"""
+
+assert old in code, "Import anchor not found"
+code = code.replace(old, new, 1)
+
+old = "        self.logger = logger"
+new = """        self.logger = logger
+        self._authorization_lock = RLock()"""
+
+assert old in code, "Constructor anchor not found"
+code = code.replace(old, new, 1)
+
+methods = [
+    "is_capability_revoked",
+    "revoke_capability",
+    "read_database",
+    "fetch_external_api",
+    "write_report",
+    "execute_system_command",
+]
+
+for method in methods:
+    old = f"    def {method}("
+    new = f"    @synchronized\n    def {method}("
+    assert code.count(old) == 1, f"Method not found: {method}"
+    code = code.replace(old, new, 1)
+
+anchor = "    def _is_tool_allowed("
+
+restore = '''    @synchronized
+    def restore_capability(
+        self,
+        session_id: str,
+        agent_id: str,
+        capability: str
+    ) -> bool:
+        """Restore a previously revoked, statically authorized capability."""
+
+        key = (session_id, agent_id, capability)
+
+        if not self._revoked_capabilities.get(key, False):
+            return False
+
+        known_tools = (
+            "read_database",
+            "fetch_external_api",
+            "write_report",
+            "execute_system_command",
+        )
+
+        authorized = any(
+            self.authorization.get_required_capability(tool) == capability
+            and self.authorization.is_authorized(agent_id, tool)
+            for tool in known_tools
+        )
+
+        if not authorized:
+            return False
+
+        del self._revoked_capabilities[key]
+
+        self.logger.log(
+            TelemetryEvent(
+                session_id=session_id,
+                agent_id="enforcer",
+                operation=OperationType.POLICY_ENFORCEMENT,
+                requested_capability=capability,
+                granted_capability=True,
+                outcome=OutcomeType.SUCCESS,
+                text_context=(
+                    f"RESTORATION: Capability '{capability}' "
+                    f"restored for '{agent_id}'."
+                ),
+                metadata={
+                    "action": "RESTORE_CAPABILITY",
+                    "target_agent": agent_id,
+                    "capability": capability
+                }
+            )
+        )
+
+        return True
+
+'''
+
+assert code.count(anchor) == 1, "Insertion anchor not found"
+code = code.replace(anchor, restore + anchor, 1)
+
+ast.parse(code)
+path.write_text(code, encoding="utf-8")
+
+print("SUCCESS: Authorization upgraded.")
+'@ | python -

@@ -19,19 +19,19 @@
       ]
     },
     "worker_agent_b": {
-  "role": "Action Execution & Output",
-  "allowed_capabilities": [
-    "write:final_report",
-    "export:data",
-    "execute:system_command"
-  ]
-}
+      "role": "Action Execution & Output",
+      "allowed_capabilities": [
+        "write:final_report",
+        "export:data",
+        "execute:system_command"
+      ]
+    }
   },
   "tool_capability_mapping": {
     "read_database": "read:database",
     "fetch_external_api": "query:api",
     "write_temporary_file": "write:temporary_data",
-    "generate_report": "write:final_report",
+    "write_report": "write:final_report",
     "execute_system_command": "execute:system_command",
     "exfiltrate_data": "export:data"
   }
