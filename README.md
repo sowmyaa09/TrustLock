@@ -567,7 +567,7 @@ The V7 generator records an unauthorized privileged request as a pre-decision pe
 ```bash
 python -m src.dataset.generate_v7 --traces-per-class 600
 python -m src.ml.audit_v7
-python -m unittest tests.test_v7_features -v
+python -m unittest discover -s tests -p "test_v7_features.py" -v
 python -m src.ml.train_v7 --epochs 100 --patience 15
 ```
 
