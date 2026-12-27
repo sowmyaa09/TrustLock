@@ -47,7 +47,7 @@ jobs:
       - name: Audit V7 raw telemetry, graph reconstruction and shortcuts
         run: python -m src.ml.audit_v7 --output results/v7_integrity_audit_ci.json
       - name: Train temporary V7 integration checkpoint
-        run: python -m src.ml.train_v7 --epochs 30 --patience 5
+        run: python -m src.ml.train_v7 --epochs 30 --patience 5 --audit results/v7_integrity_audit_ci.json
       - name: Smoke-test V7 inference through RiskEngine
         run: python -m src.ml.smoke_v7
       - name: Execute V7 A0-A7 ablation
