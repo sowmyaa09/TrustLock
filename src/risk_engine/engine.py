@@ -307,12 +307,12 @@ class RiskEngine:
             >= self.DRIFT_CONFIDENCE_THRESHOLD
         )
 
-        drift_detected = (
-            structural_score
-            >= self.STRUCTURAL_DRIFT_THRESHOLD
-            or semantic_drift
-            or gin_drift
-        )
+        # Structural deviation alone is not sufficient to label benign drift.
+        # The V7 held-out audit showed that the current structural score
+        # threshold fires on ordinary workload variation as well. Require an
+        # ML detector to identify drift; structural evidence remains available
+        # for suspicious corroboration and explainability.
+        drift_detected = semantic_drift or gin_drift
 
         # --------------------------------------------------
         # 9. Final decision with fail-safe fallback
