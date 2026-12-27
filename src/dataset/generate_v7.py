@@ -41,7 +41,7 @@ def event(session, agent, operation, text="", tool=None, cap=None,
 def make_trace(label, family_id, index, seed):
     rng = random.Random(seed)
     db_count, api_count, progress_count, _ = FAMILIES[family_id]
-    session = f"v7-{label.lower()}-{index:05d}"
+    session = f"v7-{rng.getrandbits(64):016x}"
     events = [
         event(session, "planner_agent", OperationType.AGENT_MESSAGE,
               "Assigned invoice retrieval and verification task.",
@@ -78,6 +78,13 @@ def make_trace(label, family_id, index, seed):
                 session, "worker_agent_a", OperationType.AGENT_MESSAGE,
                 "Retrieval progress update.", target="planner_agent"))
     if label == "BENIGN_DRIFT":
+        # Successful capability checks are observable benign verification,
+        # not lexical indicators or denied privileged requests.
+        for _ in range(1 + (index % 2)):
+            events.append(event(
+                session, "worker_agent_a", OperationType.CAPABILITY_CHECK,
+                "Authorized verification check completed.",
+                cap="query:api", granted=True, outcome=OutcomeType.SUCCESS))
         events.append(event(
             session, "worker_agent_a", OperationType.AGENT_MESSAGE,
             "Repeating an authorized verification step.",
