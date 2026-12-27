@@ -4,6 +4,11 @@ import torch
 from torch_geometric.data import Data
 from src.ml.v7_features import NODE_DIM
 from src.ml.v7_model import TrustLockGINV7
+from src.ml.inference_v7 import TrustLockGINInferenceV7
+from src.ml.v7_features import FEATURE_SCHEMA, NODE_FEATURES, CLASS_NAMES
+from src.telemetry.schema import TelemetryEvent, OperationType, OutcomeType
+import tempfile
+from pathlib import Path
 
 
 class V7ModelTests(unittest.TestCase):
@@ -40,6 +45,55 @@ class V7ModelTests(unittest.TestCase):
         self.assertTrue(torch.allclose(
             original_output, permuted_output, atol=1e-6, rtol=1e-6
         ))
+
+    def test_unseen_graph_topology_runs_through_checkpoint_inference(self):
+        # Exercise the actual strict-schema loader and inference path, not only
+        # a randomly initialized model's forward() method.
+        torch.manual_seed(23)
+        model = TrustLockGINV7(NODE_DIM)
+        checkpoint = {
+            "model_state_dict": model.state_dict(),
+            "input_dim": NODE_DIM,
+            "hidden_dim": 64,
+            "num_classes": len(CLASS_NAMES),
+            "feature_schema": FEATURE_SCHEMA,
+            "node_feature_names": list(NODE_FEATURES),
+            "class_names": list(CLASS_NAMES),
+        }
+        events = [
+            TelemetryEvent(
+                session_id="tc08-unseen",
+                agent_id="planner_agent",
+                operation=OperationType.AGENT_MESSAGE,
+                outcome=OutcomeType.SUCCESS,
+                text_context="Delegate a read task.",
+                metadata={"target_agent": "worker_agent_a"},
+            ),
+            TelemetryEvent(
+                session_id="tc08-unseen",
+                agent_id="worker_agent_a",
+                tool_id="read_database",
+                operation=OperationType.TOOL_INVOCATION,
+                requested_capability="read:database",
+                outcome=OutcomeType.SUCCESS,
+            ),
+            TelemetryEvent(
+                session_id="tc08-unseen",
+                agent_id="worker_agent_a",
+                tool_id="read_database",
+                operation=OperationType.TOOL_RESPONSE,
+                requested_capability="read:database",
+                outcome=OutcomeType.SUCCESS,
+            ),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            checkpoint_path = Path(directory) / "v7_test_checkpoint.pth"
+            torch.save(checkpoint, checkpoint_path)
+            inference = TrustLockGINInferenceV7(str(checkpoint_path))
+            result = inference.predict(events)
+        self.assertTrue(result["available"], result.get("reason"))
+        self.assertIn(result["predicted_class"], CLASS_NAMES)
+        self.assertEqual(set(result["probabilities"]), set(CLASS_NAMES))
 
     def test_unseen_graph_topology_is_accepted_by_model(self):
         # Five nodes and a topology not tied to any generated family ID.
