@@ -132,6 +132,11 @@ def main():
         fp = hashlib.sha256(payload.encode()).hexdigest()
         fingerprints[fp].append((r["split"], r["scenario_label"]))
     duplicate_groups = sum(1 for values in fingerprints.values() if len(values) > 1)
+    cross_partition_duplicate_groups = sum(
+        1 for values in fingerprints.values() if len(set(values)) > 1
+    )
+    if cross_partition_duplicate_groups:
+        raise ValueError(f"{cross_partition_duplicate_groups} graph fingerprints cross split or class.")
     result = {
         "dataset": str(root), "feature_schema": FEATURE_SCHEMA,
         "node_feature_names": list(NODE_FEATURES),
@@ -139,6 +144,7 @@ def main():
         "class_counts_by_split": {s: dict(class_counts[s]) for s in splits},
         "workflow_families_by_split": {s: sorted(families[s]) for s in splits},
         "duplicate_fingerprint_groups": duplicate_groups,
+        "cross_partition_duplicate_groups": cross_partition_duplicate_groups,
         "text_only_baseline": report(y_test, text_pred),
         "pooled_graph_feature_baseline": report(y_test, feature_pred),
         "warning": "Synthetic held-out workflow families only. Baselines are diagnostics, not real-world security estimates."
