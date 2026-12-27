@@ -37,6 +37,11 @@ jobs:
         run: python -m compileall -q src tests
       - name: Run unit and regression tests
         run: python -m unittest discover -s tests -v
+      - name: Run end-to-end Scenario A, B and C on default V5 runtime
+        run: |
+          python -m src.scenarios.scenario_a_normal
+          python -m src.scenarios.scenario_b_drift
+          python -m src.scenarios.scenario_c_attack
       - name: Generate isolated V7 integration dataset
         run: python -m src.dataset.generate_v7 --traces-per-class 120
       - name: Audit V7 raw telemetry, graph reconstruction and shortcuts
