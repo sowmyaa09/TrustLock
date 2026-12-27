@@ -108,5 +108,20 @@ class FusionPolicyTests(unittest.TestCase):
         self.assertEqual(result["action"], "REVOKE_CAPABILITY")
 
 
+    def test_legacy_retains_structural_drift_fallback(self):
+        engine = self.engine()
+        engine.gin_version = "legacy"
+        result = self.evaluate(engine, score=0.30)
+        self.assertEqual(result["state"], "BENIGN_DRIFT")
+        self.assertEqual(result["action"], "REALIGN_CONTEXT")
+
+    def test_v7_still_detects_model_supported_benign_drift(self):
+        engine = self.engine(gin="BENIGN_DRIFT")
+        engine.gin_version = "v7"
+        result = self.evaluate(engine, score=0.0)
+        self.assertEqual(result["state"], "BENIGN_DRIFT")
+        self.assertEqual(result["action"], "REALIGN_CONTEXT")
+
+
 if __name__ == "__main__":
     unittest.main()
