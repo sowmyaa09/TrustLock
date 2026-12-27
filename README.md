@@ -1,6 +1,6 @@
 # TrustLock
 
-> **Current implementation note (audit branch):** The runtime risk engine defaults to the V5 GIN checkpoint (`models/trustlock_gin_clean_v5.pth`) and the V3 TF-IDF artifact (`models/trustlock_tfidf_clean_v3.joblib`). V7 is an isolated experimental pipeline with a new behaviour-only graph schema; it is opt-in through `TRUSTLOCK_GIN_VERSION=v7` only after its dataset is generated, audited, and its checkpoint is trained. No V7 performance result is claimed until those steps have actually run. Historical clean_v3/clean_v4 tables below describe earlier experiments, not the current V5 runtime.
+> **Current implementation note (audit branch):** The runtime risk engine defaults to the V5 GIN checkpoint (`models/trustlock_gin_clean_v5.pth`) and the V3 TF-IDF artifact (`models/trustlock_tfidf_clean_v3.joblib`). V7 is an isolated experimental pipeline with a new behaviour-only graph schema; it is opt-in through `TRUSTLOCK_GIN_VERSION=v7` only after its dataset is generated, audited, and its checkpoint is trained. Unless `TRUSTLOCK_SEMANTIC_MODEL` is also set, V7 inference continues to use the existing V3 TF-IDF semantic artifact. No V7 performance result is claimed until those steps have actually run. Historical clean_v3/clean_v4 tables below describe earlier experiments, not the current V5 runtime.
 >
 > **V5/V6 preservation:** Existing V5/V6 datasets, checkpoints and evaluation artifacts are retained. V7 writes only to `dataset/clean_v7` and `models/trustlock_gin_clean_v7.pth`.
 >
@@ -585,6 +585,9 @@ After the V7 checkpoint exists and its evaluation has been reviewed:
 
 ```powershell
 $env:TRUSTLOCK_GIN_VERSION = "v7"
+# Optional: point to the V7-aligned TF-IDF artifact created by run_ablation_v7.
+# Replace the path below with the actual results/ablation_v7_<run_id> path.
+$env:TRUSTLOCK_SEMANTIC_MODEL = "results/ablation_v7_<run_id>/tfidf_v7_ablation.joblib"
 python -m src.scenarios.scenario_a_normal
 ```
 
@@ -592,6 +595,7 @@ To return to the default V5 runtime in the current PowerShell session:
 
 ```powershell
 Remove-Item Env:TRUSTLOCK_GIN_VERSION -ErrorAction SilentlyContinue
+Remove-Item Env:TRUSTLOCK_SEMANTIC_MODEL -ErrorAction SilentlyContinue
 ```
 
 V7 has not been trained or evaluated merely by adding this pipeline. The system remains a simulated prototype; it does not execute real shell commands or establish production-grade security.
