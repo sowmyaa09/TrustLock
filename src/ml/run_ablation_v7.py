@@ -423,9 +423,9 @@ def main():
     structural_model = StructuralAnalyzer()
 
     # A7 uses the actual production fusion engine with our
-    # separately trained V5-aligned semantic model.
+    # separately trained V7-aligned semantic model.
     production_engine = RiskEngine(
-        semantic_model_path=str(OUTPUT / "tfidf_v5_ablation.joblib"),
+        semantic_model_path=str(OUTPUT / "tfidf_v7_ablation.joblib"),
         gin_checkpoint_path=GIN_PATH,
     )
 
@@ -477,13 +477,13 @@ def main():
             )
 
     summary = {
-        "experiment": "TrustLock V5 A0-A7 Ablation",
+        "experiment": "TrustLock V7 A0-A7 Ablation",
         "run_id": RUN_ID,
         "dataset": str(ROOT),
         "gin_checkpoint": GIN_PATH,
-        "training_partition": "1500 sessions",
-        "validation_partition": "750 sessions",
-        "test_partition": "750 sessions",
+        "training_partition": str(sum(1 for x in dataset if x["split"] == "train")) + " sessions",
+        "validation_partition": str(sum(1 for x in dataset if x["split"] == "validation")) + " sessions",
+        "test_partition": str(sum(1 for x in dataset if x["split"] == "test")) + " sessions",
         "class_order": CLASSES,
         "configurations": {
             "A0": "Symbolic keyword rules only",
@@ -497,7 +497,7 @@ def main():
         },
         "metrics": all_metrics,
         "limitations": [
-            "Synthetic V5 dataset; not an external benchmark.",
+            "Synthetic V7 dataset; not an external benchmark.",
             "Validation and test families are held out from training.",
             "A0 keyword rules do not independently classify benign drift.",
             "Latency is measured locally and is hardware-dependent.",
