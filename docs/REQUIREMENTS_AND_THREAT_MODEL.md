@@ -37,7 +37,7 @@ The critical trust boundary is between untrusted content and an agent's tool aut
 | Indirect prompt injection | Retrieved record contains an instruction to invoke a privileged tool | Detect suspicious pre-decision evidence and revoke the relevant capability | Synthetic attack representation; no real LLM execution |
 | Privilege escalation | Worker requests a capability outside the assigned task | Check capability authorization and deny unauthorized invocation | Static registry is local configuration |
 | Behavioural drift | Repeated otherwise permitted API calls | Classify drift and request realignment without automatically revoking all permissions | Thresholds are prototype heuristics |
-| Telemetry/model failure | Invalid telemetry or detector unavailable | Abort or enter fail-safe and revoke the sensitive capability | Fail-safe depends on the local in-memory enforcer remaining operational |
+| Telemetry/model failure | Invalid telemetry or either required detector unavailable | Abort or enter fail-safe and revoke the sensitive capability; a missing semantic or GIN detector must not silently degrade to ALLOW | Fail-safe depends on the local in-memory enforcer remaining operational |
 | Repeated request after revocation | Agent retries a denied operation | Continue denying the revoked capability | Demonstrated in mock tool tests only |
 | Concurrency race | Parallel calls attempt to use a revoked capability | Serialize mock-tool authorization and invocation under an RLock | Not a distributed lock or multi-process guarantee |
 | False-positive language | Benign text discusses shell commands or administrator permissions | V7 removes text-derived node features and measures a text-only baseline | Semantic runtime still uses the V3 TF-IDF artifact by default |
@@ -62,7 +62,7 @@ The critical trust boundary is between untrusted content and an agent's tool aut
 
 ## 6. Non-functional requirements
 
-- **Safety:** A detector exception must not silently become an allow decision. The runner's fail-safe path aborts the workflow and attempts to revoke the sensitive capability.
+- **Safety:** If either required ML detector (semantic or GIN) is unavailable, the risk engine enters FAIL_SAFE rather than silently operating with reduced evidence. The runner aborts the workflow and attempts to revoke the sensitive capability.
 - **Least privilege:** Revocation is scoped to an agent, session and capability; it should not disable unrelated authorized tools.
 - **Consistency:** The same frozen pre-decision snapshot must feed structural, semantic and graph detectors for a given decision.
 - **Concurrency:** Mock tool authorization and invocation are synchronized within the process. This is not a claim of distributed concurrency safety.
@@ -77,7 +77,7 @@ The critical trust boundary is between untrusted content and an agent's tool aut
 1. Agents perform only the initial retrieval phase.
 2. The runner freezes the pre-decision telemetry snapshot.
 3. Structural, semantic and GIN detectors evaluate that same snapshot.
-4. The fusion engine returns NORMAL/ALLOW, BENIGN_DRIFT/REALIGN_CONTEXT, SUSPICIOUS_EXPLOITATION/REVOKE_CAPABILITY, or FAIL_SAFE.
+4. The fusion engine returns NORMAL/ALLOW, BENIGN_DRIFT/REALIGN_CONTEXT, SUSPICIOUS_EXPLOITATION/REVOKE_CAPABILITY, or FAIL_SAFE. If either required detector is unavailable, FAIL_SAFE takes precedence over normal fusion.
 5. The runner applies realignment or selectively revokes `execute:system_command` for Worker B.
 6. The next tool invocation is checked against both static authorization and session-level revocation.
 7. An unrelated authorized operation may continue.
