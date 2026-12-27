@@ -569,6 +569,7 @@ python -m src.dataset.generate_v7 --traces-per-class 600
 python -m src.ml.audit_v7
 python -m unittest discover -s tests -v
 python -m src.ml.train_v7 --epochs 100 --patience 15
+python -m src.ml.run_ablation_v7
 ```
 
 The generator refuses to overwrite a non-empty V7 directory unless `--overwrite-v7` is explicitly supplied. The trainer refuses to overwrite an existing V7 checkpoint. Neither script accepts V5/V6 output paths.
