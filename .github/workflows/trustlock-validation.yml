@@ -52,6 +52,8 @@ jobs:
         run: python -m src.ml.smoke_v7
       - name: Execute V7 A0-A7 ablation
         run: python -m src.ml.run_ablation_v7
+      - name: Extract pinned AgentDojo injection-task descriptions (static, no agent execution)
+        run: python -m benchmark_import.src.datasets.agentdojo_loader
       - name: Evaluate semantic detector on held-out InjecAgent instructions
         run: |
           set -o pipefail
@@ -79,6 +81,7 @@ jobs:
             results/ablation_v7_*/
             models/trustlock_gin_clean_v7.pth
             models/trustlock_gin_clean_v7_evaluation.json
+            results/benchmark/agentdojo_injection_tasks.jsonl
             results/benchmark/injecagent_semantic_audit.txt
             results/benchmark/runtime_v3_injecagent_audit.txt
             results/benchmark/runtime_v3_injecagent_metrics.json
