@@ -136,19 +136,21 @@ def generate(count, output, seed=42, overwrite_v7=False):
                 else:
                     split, family_ids, offset = "test", range(9, 12), index - 3 * count // 4
                 family_id = list(family_ids)[offset % len(family_ids)]
-                session, events = make_trace(
-                    label, family_id, index,
-                    seed + label_index * 10_000_000 + index)
-                if before_decision(events) != events:
-                    raise RuntimeError("Post-decision event leaked into V7 trace.")
-                graph, names = events_to_graph(events)
-                fingerprint = graph_fingerprint(graph)
                 identity = (split, label)
-                if fingerprint in fingerprints and fingerprints[fingerprint] != identity:
-                    raise RuntimeError("Identical graph crosses split or class.")
+                for attempt in range(100):
+                    session, events = make_trace(
+                        label, family_id, index,
+                        seed + label_index * 10_000_000 + index * 100 + attempt)
+                    if before_decision(events) != events:
+                        raise RuntimeError("Post-decision event leaked into V7 trace.")
+                    graph, names = events_to_graph(events)
+                    fingerprint = graph_fingerprint(graph)
+                    if fingerprint not in fingerprints or fingerprints[fingerprint] == identity:
+                        break
+                else:
+                    raise RuntimeError("Could not produce a split-unique V7 graph.")
                 if fingerprint in fingerprints:
                     duplicates += 1
-                fingerprints[fingerprint] = identity
                 record = graph_record(
                     graph, names, y=label_index, scenario_label=label,
                     session_id=session, variation_index=index,
