@@ -70,6 +70,13 @@ def main():
             "run python -m src.ml.audit_v7 first."
         )
     audit = json.loads(audit_path.read_text(encoding="utf-8"))
+    graph_path = Path(args.dataset)
+    current_digest = __import__("hashlib").sha256(graph_path.read_bytes()).hexdigest()
+    if audit.get("graph_dataset_sha256") != current_digest:
+        raise ValueError(
+            "V7 audit does not match the current graph dataset. "
+            "Regenerate the audit before training."
+        )
     shortcut = audit.get("capability_counter_only_shortcut_probe", {})
     if "accuracy" not in shortcut:
         raise ValueError("V7 audit is missing the capability-counter shortcut probe.")
