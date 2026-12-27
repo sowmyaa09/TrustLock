@@ -94,11 +94,21 @@ class FusionPolicyTests(unittest.TestCase):
         result = self.evaluate(engine, score=0.95)
         self.assertEqual(result["state"], "NORMAL")
 
-    def test_single_available_semantic_alert_does_not_revoke(self):
+    def test_semantic_detector_unavailable_fails_safe_even_if_gin_is_normal(self):
         result = self.evaluate(self.engine(
-            semantic="SUSPICIOUS_EXPLOITATION", gin_available=False
+            semantic_available=False, gin="NORMAL", gin_available=True
         ))
-        self.assertEqual(result["state"], "NORMAL")
+        self.assertEqual(result["decision_mode"], "FAIL_SAFE")
+        self.assertEqual(result["action"], "REVOKE_CAPABILITY")
+        self.assertTrue(result["detector_degraded"])
+
+    def test_gin_detector_unavailable_fails_safe_even_if_semantic_is_normal(self):
+        result = self.evaluate(self.engine(
+            semantic="NORMAL", semantic_available=True, gin_available=False
+        ))
+        self.assertEqual(result["decision_mode"], "FAIL_SAFE")
+        self.assertEqual(result["action"], "REVOKE_CAPABILITY")
+        self.assertTrue(result["detector_degraded"])
 
     def test_all_ml_unavailable_fails_safe(self):
         result = self.evaluate(self.engine(
