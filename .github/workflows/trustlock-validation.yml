@@ -47,6 +47,10 @@ jobs:
         run: python -m src.ml.smoke_v7
       - name: Execute V7 A0-A7 ablation
         run: python -m src.ml.run_ablation_v7
+      - name: Evaluate semantic detector on held-out InjecAgent instructions
+        run: |
+          mkdir -p results/benchmark
+          python -m benchmark_import.src.scenarios.eval_injecagent | tee results/benchmark/injecagent_semantic_audit.txt
       - name: Upload V7 integration evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -57,5 +61,6 @@ jobs:
             results/ablation_v7_*/
             models/trustlock_gin_clean_v7.pth
             models/trustlock_gin_clean_v7_evaluation.json
+            results/benchmark/injecagent_semantic_audit.txt
           if-no-files-found: warn
           retention-days: 14
