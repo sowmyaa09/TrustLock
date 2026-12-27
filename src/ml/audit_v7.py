@@ -170,8 +170,10 @@ def main():
     )
     if cross_partition_duplicate_groups:
         raise ValueError(f"{cross_partition_duplicate_groups} graph fingerprints cross split or class.")
+    graph_digest = hashlib.sha256(graph_path.read_bytes()).hexdigest()
     result = {
-        "dataset": str(root), "feature_schema": FEATURE_SCHEMA,
+        "dataset": str(root), "graph_dataset_sha256": graph_digest,
+        "feature_schema": FEATURE_SCHEMA,
         "node_feature_names": list(NODE_FEATURES),
         "sessions": len(records), "raw_sessions_reconstructed": reconstructed,
         "class_counts_by_split": {s: dict(class_counts[s]) for s in splits},
