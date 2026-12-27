@@ -5,8 +5,8 @@ structural analysis, and symbolic security rules using
 confidence-aware evidence fusion.
 
 Fail-safe behaviour:
-If both ML detectors are unavailable, the engine requests
-capability revocation instead of silently allowing execution.
+If either required ML detector is unavailable, the engine requests
+capability revocation instead of silently allowing degraded execution.
 """
 
 from pathlib import Path
