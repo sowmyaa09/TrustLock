@@ -147,6 +147,10 @@ For every case, record the expected state, actual state, action, decision mode a
 - [x] A0-A7 V7 ablation runner authored for the same family-separated partitions, including class metrics, suspicious FPR/FNR and latency.
 - [x] One-command PowerShell validation runner authored to execute tests, V7 generation/audit/training/ablation/smoke test and established Scenario A/B/C checks without overwriting existing V5/V6/V7 artifacts.
 - [x] Fusion-policy conflict tests and mock authorization/revocation/concurrency/recovery regression tests authored.
+- [x] End-to-end simulator orchestration tests authored for TC01 normal workflow, TC02 benign-drift realignment and TC03 suspicious injection with pre-execution revocation.
+- [x] TC08 extended from a model-forward shape check to strict-schema checkpoint loading and inference on an unseen telemetry graph.
+- [x] InjecAgent loader and evaluation entry points converted to read-only original-record handling; synthetic benign generation and benchmark retraining removed from accepted entry points.
+- [x] InjecAgent regression tests authored for the four source cohorts, 2,108-record count, source-label preservation and pre-decision-only telemetry.
 - [x] Scenario runner changed so structural, semantic and graph detectors use the same frozen pre-decision snapshot during both initial and final reporting.
 - [x] Risk engine supports opt-in V7 inference; V5 remains the default.
 - [x] README updated with current runtime status and V7 commands.
