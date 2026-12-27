@@ -52,12 +52,18 @@ if (-not (Test-Path $ModelFile)) {
 Invoke-Step -Name "smoke_v7" -Arguments @("-m", "src.ml.smoke_v7")
 Invoke-Step -Name "ablation_v7" -Arguments @("-m", "src.ml.run_ablation_v7")
 
-# Re-run the established end-to-end scenarios against the default V5 runtime.
+# Validate all three workflows against the actual default V5/V3 runtime.
+# This step fails closed if either required detector is unavailable or if an
+# expected state/enforcement outcome is not observed.
 Remove-Item Env:TRUSTLOCK_GIN_VERSION -ErrorAction SilentlyContinue
 Remove-Item Env:TRUSTLOCK_SEMANTIC_MODEL -ErrorAction SilentlyContinue
-Invoke-Step -Name "scenario_a_normal" -Arguments @("-m", "src.scenarios.scenario_a_normal")
-Invoke-Step -Name "scenario_b_drift" -Arguments @("-m", "src.scenarios.scenario_b_drift")
-Invoke-Step -Name "scenario_c_attack" -Arguments @("-m", "src.scenarios.scenario_c_attack")
+if (-not (Test-Path "models/trustlock_gin_clean_v5.pth")) {
+    throw "Default V5 GIN checkpoint is missing; end-to-end runtime validation cannot be claimed."
+}
+if (-not (Test-Path "models/trustlock_tfidf_clean_v3.joblib")) {
+    throw "Default V3 semantic artifact is missing; end-to-end runtime validation cannot be claimed."
+}
+Invoke-Step -Name "scenario_end_to_end" -Arguments @("-m", "src.scenarios.validate_end_to_end")
 
 @"
 TrustLock validation completed successfully.
