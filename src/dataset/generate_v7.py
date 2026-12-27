@@ -53,6 +53,8 @@ def make_trace(label, family_id, index, seed):
     ops = ["db"] * db_count + ["api"] * api_count
     if label == "BENIGN_DRIFT":
         ops += ["api"] * (1 + (index % 3))
+    # Shared, class-independent workload jitter increases graph diversity.
+    ops += rng.choices(["db", "api"], k=rng.randrange(0, 3))
     rng.shuffle(ops)
     for step, op in enumerate(ops):
         if op == "db":
