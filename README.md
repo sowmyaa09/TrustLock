@@ -563,6 +563,8 @@ The V7 generator records an unauthorized privileged request as a pre-decision pe
 
 **CI verification (2026-12-27):** The V7 pipeline completed dataset generation, raw-to-graph reconstruction and integrity audits, GIN training, RiskEngine inference smoke testing, and A0–A7 ablation in GitHub Actions. The generated 360-session dataset was balanced across three classes and used disjoint workflow families for train/validation/test. No duplicate graph fingerprints crossed partitions. The text-only baseline scored 63.33% accuracy and 0.6403 macro-F1; the pooled graph-feature baseline scored 86.67% and 0.8653. These baselines indicate that non-text aggregate behaviour is highly predictive, so the GIN result should not be attributed solely to message passing.
 
+The CI workflow also runs the existing InjecAgent semantic-path evaluation against held-out attacker-instruction groups, with easy and instruction-like benign filler sets. This is a limited cross-dataset semantic check: the attack cases are from InjecAgent, but benign counterparts are project-authored fillers, and the tool mapping is an assumption. It does not evaluate the full RiskEngine or establish performance on original benign agent traces. The machine-readable console log is retained as `results/benchmark/injecagent_semantic_audit.txt` in the CI evidence artifact.
+
 ### One-command local validation
 
 After switching to the audit branch, run the PowerShell pipeline below. It compiles the project, runs the regression suite, creates clean_v7 only if it does not already exist, audits and trains V7 without overwriting an existing checkpoint, runs the V7 inference smoke test and A0-A7 ablation, then reruns the established Scenario A/B/C demonstrations on the default V5 runtime.
