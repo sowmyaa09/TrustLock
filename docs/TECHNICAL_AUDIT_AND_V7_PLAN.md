@@ -182,11 +182,13 @@ The pooled graph-feature baseline reports 86.67% accuracy and 0.8653 macro-F1; t
 
 The static AgentDojo adapter exported 27 injection-task descriptions from four pinned v1 suites: banking (9), travel (7), workspace (6) and slack (5). The exported rows are attack-task descriptions only. No AgentDojo task environment, agent, tool, LLM or API was executed; there are no attack-success labels or benign counterpart records. Therefore this is source metadata ingestion, not an AgentDojo detector benchmark.
 
-### 7.3 External evaluation limitations
+### 7.3 External evaluation protocol correction
 
-The saved V3 semantic runtime model was evaluated against InjecAgent attack text paired with project-authored benign fillers. Across the tested settings, recall ranged approximately 4.6%–12.4%, with false-negative rates approximately 87.6%–95.4%. This indicates poor attack coverage by the saved runtime semantic model on this evaluation setup. The benign examples are not original InjecAgent benign sessions, so the results are a prototype diagnostic rather than a definitive benchmark.
+The earlier exploratory InjecAgent scripts paired attack cases with project-authored benign fillers and, in one case, fitted a new classifier on benchmark data. Those outputs do not satisfy the guide's external-evaluation protocol and are superseded; do not use them as accepted benchmark results.
 
-The saved V5 GIN evaluation was **skipped** in CI because `models/trustlock_gin_clean_v5.pth` is not present in the checkout. No V5 GIN metrics were generated. A successful workflow step here means the skip was handled explicitly, not that V5 was evaluated.
+The loader and entry points have been changed to preserve the four original attack cohorts (DH-Base, DH-Enhanced, DS-Base and DS-Enhanced; 2,108 records), avoid synthetic benign examples, avoid benchmark fitting/tuning, and exclude the post-injection tool action from pre-decision telemetry. The fixed V3 semantic artifact is evaluated on the original Tool Response field. The fixed V5 GIN is evaluated on the corresponding three-event pre-decision snapshot only when its checkpoint is available.
+
+These four supplied cohorts contain attack records only. Attack recall and false-negative rate are estimable; accuracy, precision, F1 and false-positive rate require original benign/negative records and must be reported as not estimable rather than fabricated. The new evaluator records the source-file and model hashes. **This corrected evaluator has been authored but has not yet been executed locally or in CI.**
 
 ### 7.4 Acceptance status after CI
 
@@ -194,7 +196,7 @@ The saved V5 GIN evaluation was **skipped** in CI because `models/trustlock_gin_
 - [x] V7 synthetic generation, reconstruction, training, inference smoke test and A0-A7 ablation ran in CI.
 - [x] Static AgentDojo source extraction ran and its output was included in the evidence artifact.
 - [ ] Remove or neutralize the V7 pending-high-risk-request class shortcut, then regenerate a new isolated V7 experiment and re-evaluate. A capability-counter-only held-out probe is now included in the audit, and the trainer refuses to train when its accuracy is at least 0.80.
-- [ ] Improve semantic detector recall using a properly separated validation process and more representative benign data; do not tune on held-out test data.
+- [ ] Execute the corrected fixed-model InjecAgent attack-only evaluator and review the four cohort recall/FNR results. Obtain original benign/negative benchmark records before claiming accuracy, precision, F1 or FPR.
 - [ ] Obtain the saved V5 checkpoint in CI through a safe, reproducible path before reporting V5 benchmark metrics.
 - [ ] Run a genuine AgentDojo evaluation with a documented safe/offline pipeline, or continue to describe the current integration as static metadata extraction.
 - [ ] Complete full TC01–TC10 end-to-end validation and local Windows-environment checks.
