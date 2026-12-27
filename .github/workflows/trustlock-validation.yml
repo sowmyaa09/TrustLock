@@ -37,3 +37,25 @@ jobs:
         run: python -m compileall -q src tests
       - name: Run unit and regression tests
         run: python -m unittest discover -s tests -v
+      - name: Generate isolated V7 integration dataset
+        run: python -m src.dataset.generate_v7 --traces-per-class 120
+      - name: Audit V7 raw telemetry, graph reconstruction and shortcuts
+        run: python -m src.ml.audit_v7 --output results/v7_integrity_audit_ci.json
+      - name: Train temporary V7 integration checkpoint
+        run: python -m src.ml.train_v7 --epochs 30 --patience 5
+      - name: Smoke-test V7 inference through RiskEngine
+        run: python -m src.ml.smoke_v7
+      - name: Execute V7 A0-A7 ablation
+        run: python -m src.ml.run_ablation_v7
+      - name: Upload V7 integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trustlock-v7-ci-evidence
+          path: |
+            results/v7_integrity_audit_ci.json
+            results/ablation_v7_*/
+            models/trustlock_gin_clean_v7.pth
+            models/trustlock_gin_clean_v7_evaluation.json
+          if-no-files-found: warn
+          retention-days: 14
