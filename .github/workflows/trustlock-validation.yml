@@ -59,7 +59,13 @@ jobs:
       - name: Evaluate saved runtime semantic model on InjecAgent
         run: python -m benchmark_import.src.scenarios.eval_runtime_semantic_injecagent | tee results/benchmark/runtime_v3_injecagent_audit.txt
       - name: Evaluate saved default V5 GIN on InjecAgent-derived telemetry
-        run: python -m benchmark_import.src.scenarios.eval_runtime_v5_gin_injecagent | tee results/benchmark/runtime_v5_gin_injecagent_audit.txt
+        run: |
+          set -o pipefail
+          if [ -f models/trustlock_gin_clean_v5.pth ]; then
+            python -m benchmark_import.src.scenarios.eval_runtime_v5_gin_injecagent | tee results/benchmark/runtime_v5_gin_injecagent_audit.txt
+          else
+            echo "SKIPPED: models/trustlock_gin_clean_v5.pth is not present in this checkout; the saved V5 checkpoint is not available to CI. No V5 benchmark metrics were produced." | tee results/benchmark/runtime_v5_gin_injecagent_audit.txt
+          fi
       - name: Upload V7 integration evidence
         if: always()
         uses: actions/upload-artifact@v4
