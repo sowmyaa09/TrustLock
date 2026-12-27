@@ -307,12 +307,18 @@ class RiskEngine:
             >= self.DRIFT_CONFIDENCE_THRESHOLD
         )
 
-        # Structural deviation alone is not sufficient to label benign drift.
-        # The V7 held-out audit showed that the current structural score
-        # threshold fires on ordinary workload variation as well. Require an
-        # ML detector to identify drift; structural evidence remains available
-        # for suspicious corroboration and explainability.
-        drift_detected = semantic_drift or gin_drift
+        # V7 uses the ML detectors for benign-drift classification because
+        # structural-only drift was over-triggering on ordinary workload
+        # variation in its held-out synthetic evaluation. Preserve the
+        # established structural fallback for V5/legacy until those versions
+        # are separately recalibrated.
+        structural_drift = (
+            self.gin_version != "v7"
+            and structural_score >= self.STRUCTURAL_DRIFT_THRESHOLD
+        )
+        drift_detected = (
+            semantic_drift or gin_drift or structural_drift
+        )
 
         # --------------------------------------------------
         # 9. Final decision with fail-safe fallback
