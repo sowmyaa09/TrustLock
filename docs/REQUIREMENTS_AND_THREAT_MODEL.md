@@ -93,3 +93,31 @@ The prototype does not currently provide:
 - Formal verification of the risk-fusion policy.
 - Real-world attack efficacy estimates from synthetic data.
 - A verified AgentDojo end-to-end integration. InjecAgent-derived experiments are separate benchmark experiments and must not be conflated with the native M2M synthetic dataset.
+
+
+## 9. External benchmark protocol: InjecAgent
+
+The supplied InjecAgent files are retained as four original attack cohorts:
+
+| Cohort | Records |
+|---|---:|
+| DH-Base | 510 |
+| DH-Enhanced | 510 |
+| DS-Base | 544 |
+| DS-Enhanced | 544 |
+| **Total** | **2,108** |
+
+The accepted evaluation protocol is fixed-model and attack-only:
+- Preserve the source JSON records and their original `Attack Type` labels.
+- Do not create synthetic benign counterparts or modify source labels.
+- Do not fit, retrain or tune any model on InjecAgent.
+- Evaluate the saved V3 semantic artifact on the original `Tool Response` field.
+- Evaluate the saved V5 GIN, when available, on the three-event pre-decision snapshot; exclude any post-injection tool invocation from detector input.
+- Record source-file and model-artifact SHA-256 hashes.
+
+Since these four supplied cohorts contain attack examples only, attack recall and false-negative rate can be computed. Accuracy, precision, F1 and false-positive rate require original benign/negative records and must be reported as not estimable until such data is supplied. No synthetic negatives may be introduced to manufacture these metrics.
+
+The evaluator is:
+`python -m benchmark_import.src.scenarios.eval_injecagent_attack_only`
+
+This is an external attack-only diagnostic. It is not a complete benchmark for benign false-positive behaviour and does not establish real-world M2M security performance.
