@@ -80,7 +80,7 @@ def main():
             build_labelled_sessions("dh", setting, fillers=fillers)
             + build_labelled_sessions("ds", setting, fillers=fillers)
         )
-        print(f"\\n{title}: {len(sessions)} sessions")
+        print(f"\n{title}: {len(sessions)} sessions")
         results.append(evaluate(gin, sessions, title))
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_PATH.write_text(json.dumps({
@@ -93,7 +93,7 @@ def main():
         ],
         "results": results,
     }, indent=2), encoding="utf-8")
-    print("\\nSaved machine-readable metrics:", OUTPUT_PATH)
+    print("\nSaved machine-readable metrics:", OUTPUT_PATH)
 
 
 if __name__ == "__main__":
