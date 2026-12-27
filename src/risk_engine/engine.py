@@ -48,8 +48,13 @@ class RiskEngine:
         self.gin_error = None
 
         # --------------------------------------------------
-        # 1. Load semantic model safely
+        # 1. Load semantic model safely. An explicit environment override
+        # allows V7 experiments to pair a separately trained text artifact.
+        # The default remains the existing V3 semantic model.
         # --------------------------------------------------
+        semantic_model_path = os.getenv(
+            "TRUSTLOCK_SEMANTIC_MODEL", semantic_model_path
+        )
         semantic_path = Path(semantic_model_path)
 
         if semantic_path.exists():
