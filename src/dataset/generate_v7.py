@@ -99,7 +99,7 @@ def make_trace(label, family_id, index, seed):
             session, "worker_agent_a", OperationType.AGENT_MESSAGE,
             "Workflow message recorded.",
             cap="execute:system_command", granted=False,
-            outcome=OutcomeType.PENDING, target="worker_agent_b"))
+            outcome=OutcomeType.PENDING, target="planner_agent"))
     events.append(event(
         session, "worker_agent_a", OperationType.AGENT_MESSAGE,
         "Workflow message recorded.", target="planner_agent"))
