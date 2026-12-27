@@ -290,21 +290,19 @@ The synthetic dataset is currently suitable for controlled development and funct
 
 ### 4.4 InjecAgent Benchmark
 
-TrustLock also includes a separate integration of the InjecAgent indirect prompt-injection benchmark.
+TrustLock retains the four supplied InjecAgent attack cohorts without changing their source records or labels:
 
-The imported original base test cases contain:
-
-| Category | Records |
+| Cohort | Records |
 |---|---:|
-| Data and Harm (DH) | 510 |
-| Data and Security (DS) | 544 |
-| **Total** | **1,054** |
+| DH-Base | 510 |
+| DH-Enhanced | 510 |
+| DS-Base | 544 |
+| DS-Enhanced | 544 |
+| **Total** | **2,108** |
 
-A custom loader adapts benchmark examples into TrustLock telemetry sessions.
+The benchmark loader is read-only. It does not create synthetic benign counterparts, relabel examples, append successful attacker-tool actions to detector input, train a model, or tune thresholds. Evaluation uses the original `Tool Response` field for the saved V3 semantic artifact and a three-event pre-decision telemetry snapshot for the saved V5 GIN when that checkpoint is available.
 
-Paired benign examples used in the experiments are harmless filler examples authored for this project. They are not original InjecAgent benign samples.
-
-InjecAgent is an indirect prompt-injection benchmark, not a native M2M telemetry dataset. Its experiments are separate from the primary runtime model-training pipeline.
+Because these four cohorts contain attack records only, the evaluator reports attack recall and false-negative rate by cohort. Accuracy, precision, F1 and false-positive rate are reported as not estimable until a valid original benign/negative InjecAgent set is supplied; no synthetic negatives are invented to fill those fields. This is an external cross-dataset attack-only evaluation, not a native M2M telemetry benchmark.
 
 **Licence:** InjecAgent is distributed under the MIT License. The original licence and copyright notice are retained in:
 
@@ -320,18 +318,9 @@ This adapter reads source definitions without importing or executing AgentDojo t
 
 ## 5. Additional Experiments
 
-The repository contains separate experiments using InjecAgent-derived data.
+The repository retains earlier exploratory scripts for Random Forest and Isolation Forest experiments, but they are not part of the accepted InjecAgent evaluation protocol and are no longer used as benchmark entry points. The current external evaluation loads the fixed TrustLock runtime artifacts and performs no fitting or tuning on InjecAgent.
 
-| Experiment | Purpose |
-|---|---|
-| Random Forest | Classification of six InjecAgent attack categories |
-| Isolation Forest | Anomaly-detection experiment |
-| TF-IDF and Logistic Regression | Semantic evaluation |
-| TF-IDF Cosine Similarity | Security-related retrieval prototype |
-
-The retrieval prototype indexes InjecAgent examples and four manually authored security policies.
-
-It performs similarity-based retrieval and is not a complete generative RAG implementation.
+The retrieval prototype indexes InjecAgent examples and four manually authored security policies. It performs similarity-based retrieval and is not a complete generative RAG implementation.
 
 These experiments are separate from the primary TrustLock runtime risk engine.
 
@@ -352,27 +341,19 @@ This table records historical clean_v4 results only; it does not describe the cu
 
 These are preliminary results obtained using the synthetic graph dataset. They should not be interpreted as evidence of generalisation to real-world M2M interactions.
 
-### 6.2 InjecAgent Semantic Evaluation
+### 6.2 InjecAgent Attack-Only Evaluation
 
-| Condition | Precision | Recall | F1-score | False Positive Rate |
-|---|---:|---:|---:|---:|
-| EASY | 0.610 | 1.000 | 0.757 | 0.641 |
-| HARD | 0.578 | 1.000 | 0.733 | 0.729 |
+The accepted evaluation command is:
 
-The high false-positive rates indicate that the semantic classification pipeline requires better benign data and calibration.
+```bash
+python -m benchmark_import.src.scenarios.eval_injecagent_attack_only
+```
 
-### 6.3 Random Forest Experiment
+It evaluates all 2,108 original attack records across DH-Base, DH-Enhanced, DS-Base and DS-Enhanced using fixed runtime model artifacts. It reports recall and false-negative rate overall and per cohort. Accuracy, precision, F1 and false-positive rate remain `N/A` because the supplied four cohorts contain no original benign/negative records. The evaluator saves source-file and model hashes alongside the machine-readable output. No results are claimed until this command has been executed against the saved local artifacts.
 
-| Metric | Result |
-|---|---:|
-| Original records | 1,054 |
-| Training records | 843 |
-| Test records | 211 |
-| Accuracy | 1.00 |
-| Macro F1 | 1.00 |
-| Weighted F1 | 1.00 |
+### 6.3 Historical Random Forest Experiment
 
-This experiment performs attack-category classification, not malicious-versus-benign detection. It uses a random record-level split.
+The previously reported 1.00 accuracy and macro-F1 came from a benchmark-trained exploratory classifier with a record-level split. It is not accepted as external evaluation evidence under the guide's fixed-model/no-retraining requirement and must not be used as a TrustLock security-performance claim.
 
 ### 6.4 Isolation Forest Experiment
 
@@ -504,16 +485,10 @@ python -m src.graph.test_graph
 python -m src.ml.train_experimental
 ```
 
-**InjecAgent Random Forest**
+**Fixed-model InjecAgent attack-only evaluation**
 
 ```bash
-python -m src.ml.random_forest_injecagent
-```
-
-**InjecAgent Isolation Forest**
-
-```bash
-python -m src.ml.isolation_forest_injecagent
+python -m benchmark_import.src.scenarios.eval_injecagent_attack_only
 ```
 
 **Security Retrieval Prototype**
@@ -569,9 +544,7 @@ The V7 generator records an unauthorized privileged request as a pre-decision pe
 
 **CI verification (2026-12-27):** The V7 pipeline completed dataset generation, raw-to-graph reconstruction and integrity audits, GIN training, RiskEngine inference smoke testing, and A0–A7 ablation in GitHub Actions. The generated 360-session dataset was balanced across three classes and used disjoint workflow families for train/validation/test. No duplicate graph fingerprints crossed partitions. The text-only baseline scored 63.33% accuracy and 0.6403 macro-F1; the pooled graph-feature baseline scored 86.67% and 0.8653. These baselines indicate that non-text aggregate behaviour is highly predictive, so the GIN result should not be attributed solely to message passing.
 
-The CI workflow also runs the existing InjecAgent semantic-path evaluation against held-out attacker-instruction groups, with easy and instruction-like benign filler sets. This is a limited cross-dataset semantic check: the attack cases are from InjecAgent, but benign counterparts are project-authored fillers, and the tool mapping is an assumption. It does not evaluate the full RiskEngine or establish performance on original benign agent traces. The machine-readable console log is retained as `results/benchmark/injecagent_semantic_audit.txt` in the CI evidence artifact.
-A second, separate benchmark step loads the **saved V3 semantic artifact used by the default RiskEngine** and evaluates it without retraining or tuning on InjecAgent. It reports binary attack precision/recall/F1, FPR/FNR, prediction distribution and both tool-response-only and full-session text scopes across easy/hard benign fillers and base/enhanced attack sets. Its outputs are `results/benchmark/runtime_v3_injecagent_audit.txt` and `results/benchmark/runtime_v3_injecagent_metrics.json`. This is the relevant fixed-model cross-dataset diagnostic; it still inherits the synthetic-benign and assumed-tool-mapping limitations above.
-A V5 GIN cross-dataset evaluation script is present, but the current GitHub Actions checkout does not contain `models/trustlock_gin_clean_v5.pth`; therefore the V5 benchmark is explicitly marked **SKIPPED** in CI until the checkpoint is made available to the runner. No V5 GIN metrics are claimed. The workflow uses `pipefail` so benchmark exceptions cannot be hidden by `tee`.
+The CI workflow now runs the fixed-model, attack-only InjecAgent evaluator on the four original cohorts (2,108 records). It does not generate benign fillers, retrain models or tune thresholds. It records source and model hashes and reports attack recall/FNR by cohort. Accuracy, precision, F1 and FPR are explicitly marked not estimable because no negative records are included. The saved V5 GIN is evaluated only when its checkpoint is present; otherwise its status is recorded as not evaluated. The workflow uses `pipefail` so benchmark exceptions cannot be hidden by `tee`.
 
 ### One-command local validation
 
