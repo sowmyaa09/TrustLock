@@ -145,6 +145,7 @@ For every case, record the expected state, actual state, action, decision mode a
 - [x] V7 raw-to-graph reconstruction and text-only / pooled-feature baseline audit script authored.
 - [x] Unit tests authored for lexical-feature exclusion, pending capability intent, pre-decision filtering and shared detector snapshot.
 - [x] A0-A7 V7 ablation runner authored for the same family-separated partitions, including class metrics, suspicious FPR/FNR and latency.
+- [x] One-command PowerShell validation runner authored to execute tests, V7 generation/audit/training/ablation/smoke test and established Scenario A/B/C checks without overwriting existing V5/V6/V7 artifacts.
 - [x] Fusion-policy conflict tests and mock authorization/revocation/concurrency/recovery regression tests authored.
 - [x] Scenario runner changed so structural, semantic and graph detectors use the same frozen pre-decision snapshot during both initial and final reporting.
 - [x] Risk engine supports opt-in V7 inference; V5 remains the default.
