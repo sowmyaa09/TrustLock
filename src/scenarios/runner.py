@@ -47,14 +47,19 @@ class ScenarioRunner:
         self.risk_engine = RiskEngine()
 
     def evaluate_risk_state(self, gin_events=None) -> Dict[str, Any]:
-        events = self.logger.get_events(self.scenario_id)
-
+        # Use one immutable pre-decision snapshot for every detector.
+        # This prevents semantic/structural analysis from seeing later
+        # policy-enforcement events during the final reporting pass.
+        events = (
+            list(gin_events)
+            if gin_events is not None
+            else self.logger.get_events(self.scenario_id)
+        )
         structural_result = self.structural_analyzer.analyze(events)
-
         return self.risk_engine.evaluate(
             events=events,
             structural_result=structural_result,
-            gin_events=gin_events
+            gin_events=events
         )
 
     def _fail_safe_result(self, exc: Exception) -> Dict[str, Any]:
