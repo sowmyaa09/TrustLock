@@ -141,11 +141,16 @@ For every case, record the expected state, actual state, action, decision mode a
 - [x] Runtime/documentation mismatch identified.
 - [x] V5 lexical-feature and V6 generator shortcut risks identified from source.
 - [x] Pre-decision boundary identified in the scenario runner.
-- [ ] V7 generator implemented and tested.
-- [ ] V7 graph reconstruction audit passed.
-- [ ] V7 GIN and text-only baseline trained and evaluated.
-- [ ] Risk-fusion conflict matrix automated.
-- [ ] Full end-to-end regression suite rerun.
-- [ ] README reconciled with the verified final implementation.
+- [x] V7 generator, behaviour-only feature schema, GIN model, trainer and strict inference loader authored as isolated files.
+- [x] V7 raw-to-graph reconstruction and text-only / pooled-feature baseline audit script authored.
+- [x] Unit tests authored for lexical-feature exclusion, pending capability intent, pre-decision filtering and shared detector snapshot.
+- [x] Scenario runner changed so structural, semantic and graph detectors use the same frozen pre-decision snapshot during both initial and final reporting.
+- [x] Risk engine supports opt-in V7 inference; V5 remains the default.
+- [x] README updated with current runtime status and V7 commands.
+- [ ] V7 generator, tests, reconstruction audit and training executed locally (GitHub source editing cannot execute the user's Python environment).
+- [ ] Review V7 duplicate counts and baseline metrics; revise generator if needed.
+- [ ] Risk-fusion conflict matrix automated and all TC01–TC10 rerun after the pipeline change.
+- [ ] Full end-to-end regression suite rerun locally.
+- [ ] Only after those checks: decide whether V7 is suitable to merge or use in the demo.
 
 No V7 dataset, model, benchmark result, or completed acceptance gate is claimed by this document.
