@@ -10,6 +10,10 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: trustlock-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unit-and-syntax:
     runs-on: ubuntu-latest
