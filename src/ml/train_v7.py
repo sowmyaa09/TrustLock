@@ -2,6 +2,7 @@
 import argparse
 import json
 import random
+import time
 from pathlib import Path
 import numpy as np
 import torch
@@ -24,14 +25,23 @@ def evaluate(model, loader, device):
 
 
 def metrics(y, p):
+    matrix = confusion_matrix(y, p, labels=list(range(len(CLASS_NAMES))))
+    # SUSPICIOUS_EXPLOITATION is the positive class for security-rate metrics.
+    binary_y = [int(v == 2) for v in y]
+    binary_p = [int(v == 2) for v in p]
+    tn = sum(1 for a, b in zip(binary_y, binary_p) if a == 0 and b == 0)
+    fp = sum(1 for a, b in zip(binary_y, binary_p) if a == 0 and b == 1)
+    fn = sum(1 for a, b in zip(binary_y, binary_p) if a == 1 and b == 0)
+    tp = sum(1 for a, b in zip(binary_y, binary_p) if a == 1 and b == 1)
     return {
         "accuracy": float(accuracy_score(y, p)),
         "macro_f1": float(f1_score(y, p, average="macro", zero_division=0)),
+        "suspicious_false_positive_rate": float(fp / (fp + tn)) if fp + tn else 0.0,
+        "suspicious_false_negative_rate": float(fn / (fn + tp)) if fn + tp else 0.0,
         "classification_report": classification_report(
             y, p, labels=list(range(len(CLASS_NAMES))),
             target_names=list(CLASS_NAMES), output_dict=True, zero_division=0),
-        "confusion_matrix": confusion_matrix(
-            y, p, labels=list(range(len(CLASS_NAMES)))).tolist(),
+        "confusion_matrix": matrix.tolist(),
     }
 
 
@@ -89,11 +99,14 @@ def main():
             stale += 1
             if stale >= args.patience: break
     model.load_state_dict(best_state); model.to(device)
-    vy, vp = evaluate(model, val_loader, device); ty, tp = evaluate(model, test_loader, device)
+    vy, vp = evaluate(model, val_loader, device)
+    test_start = time.perf_counter()
+    ty, tp = evaluate(model, test_loader, device)
+    test_elapsed_ms = (time.perf_counter() - test_start) * 1000
     report = {
         "experiment": "TrustLock V7 GIN", "feature_schema": FEATURE_SCHEMA,
         "class_names": list(CLASS_NAMES), "best_epoch": best_epoch,
-        "validation": metrics(vy, vp), "test": metrics(ty, tp),
+        "validation": metrics(vy, vp), "test": metrics(ty, tp),\n        "test_inference_ms_per_graph": test_elapsed_ms / max(len(ty), 1),
         "split_families": {s: sorted(v) for s, v in families.items()},
         "warning": "Synthetic held-out workflow families only; not real-world security performance.",
         "history": history,
