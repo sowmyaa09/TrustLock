@@ -1,5 +1,9 @@
 # TrustLock
 
+> **Current implementation note (audit branch):** The runtime risk engine defaults to the V5 GIN checkpoint (`models/trustlock_gin_clean_v5.pth`) and the V3 TF-IDF artifact (`models/trustlock_tfidf_clean_v3.joblib`). V7 is an isolated experimental pipeline with a new behaviour-only graph schema; it is opt-in through `TRUSTLOCK_GIN_VERSION=v7` only after its dataset is generated, audited, and its checkpoint is trained. No V7 performance result is claimed until those steps have actually run. Historical clean_v3/clean_v4 tables below describe earlier experiments, not the current V5 runtime.
+>
+> **V5/V6 preservation:** Existing V5/V6 datasets, checkpoints and evaluation artifacts are retained. V7 writes only to `dataset/clean_v7` and `models/trustlock_gin_clean_v7.pth`.
+>
 ### Zero-Trust Real-Time Telemetry Framework for Machine-to-Machine (M2M) Agentic Orchestration
 
 **TrustLock** is a prototype security framework designed to monitor interactions between agents and tools, detect suspicious behavioural patterns, and enforce capability-level restrictions in multi-agent workflows.
@@ -548,3 +552,40 @@ The current implementation has the following limitations:
 ---
 
 **TrustLock — Monitoring and Capability-Level Security Enforcement for Multi-Agent Workflows.**
+
+
+## 10. V7 Experimental Pipeline (Audit Branch)
+
+V7 is maintained separately from the V5/V6 datasets and checkpoints. Its graph feature schema (`trustlock-v7.0`) deliberately excludes text/keyword language indicators. It retains node type, operation/outcome counts, capability-request counts, denied-request counts, high-risk capability requests and unique-capability counts.
+
+The V7 generator records an unauthorized privileged request as a pre-decision pending intent; it does not include a successful sensitive invocation or a later policy-enforcement event in model input. Benign drift is represented through repeated authorized operations and successful capability checks. The text field is deliberately neutral across classes.
+
+**Important:** These are design properties of the generator, not evidence that V7 has passed its audits. Inspect the generated duplicate counts and compare the text-only and pooled-feature baselines before interpreting any GIN metric.
+
+### Generate, audit and train V7
+
+```bash
+python -m src.dataset.generate_v7 --traces-per-class 600
+python -m src.ml.audit_v7
+python -m unittest tests.test_v7_features -v
+python -m src.ml.train_v7 --epochs 100 --patience 15
+```
+
+The generator refuses to overwrite a non-empty V7 directory unless `--overwrite-v7` is explicitly supplied. The trainer refuses to overwrite an existing V7 checkpoint. Neither script accepts V5/V6 output paths.
+
+### Opt in to V7 inference
+
+After the V7 checkpoint exists and its evaluation has been reviewed:
+
+```powershell
+$env:TRUSTLOCK_GIN_VERSION = "v7"
+python -m src.scenarios.scenario_a_normal
+```
+
+To return to the default V5 runtime in the current PowerShell session:
+
+```powershell
+Remove-Item Env:TRUSTLOCK_GIN_VERSION -ErrorAction SilentlyContinue
+```
+
+V7 has not been trained or evaluated merely by adding this pipeline. The system remains a simulated prototype; it does not execute real shell commands or establish production-grade security.
