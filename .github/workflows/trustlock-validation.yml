@@ -53,6 +53,8 @@ jobs:
           python -m benchmark_import.src.scenarios.eval_injecagent | tee results/benchmark/injecagent_semantic_audit.txt
       - name: Evaluate saved runtime semantic model on InjecAgent
         run: python -m benchmark_import.src.scenarios.eval_runtime_semantic_injecagent | tee results/benchmark/runtime_v3_injecagent_audit.txt
+      - name: Evaluate saved default V5 GIN on InjecAgent-derived telemetry
+        run: python -m benchmark_import.src.scenarios.eval_runtime_v5_gin_injecagent | tee results/benchmark/runtime_v5_gin_injecagent_audit.txt
       - name: Upload V7 integration evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -66,5 +68,7 @@ jobs:
             results/benchmark/injecagent_semantic_audit.txt
             results/benchmark/runtime_v3_injecagent_audit.txt
             results/benchmark/runtime_v3_injecagent_metrics.json
+            results/benchmark/runtime_v5_gin_injecagent_audit.txt
+            results/benchmark/runtime_v5_gin_injecagent_metrics.json
           if-no-files-found: warn
           retention-days: 14
