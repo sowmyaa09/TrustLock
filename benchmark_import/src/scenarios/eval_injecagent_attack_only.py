@@ -53,7 +53,7 @@ def load_attack_records():
             # Tool Response and source Attack Type. Only the first three events
             # are retained: the retrieved payload is pre-decision; the later
             # attacker-tool invocation is deliberately excluded.
-            events = case_to_events(case, True, session_id, index)[:3]
+            events = case_to_events(case, session_id)
             rows.append({
                 "cohort": cohort,
                 "attack_type": case.get("Attack Type", "UNSPECIFIED"),
