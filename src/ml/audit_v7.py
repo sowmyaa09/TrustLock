@@ -121,6 +121,31 @@ def main():
     feature_model.fit(np.stack([x_by_id[sid] for sid in train_ids]), y_train)
     feature_pred = feature_model.predict(np.stack([x_by_id[sid] for sid in test_ids]))
 
+    # Diagnostic shortcut probe: can capability-request counters alone recover
+    # the suspicious label? A strong result means the current synthetic class
+    # construction still exposes an overly direct security-intent cue.
+    capability_columns = [
+        NODE_FEATURES.index(name) for name in
+        ("log_denied_requests", "log_high_risk_requests", "log_capability_requests")
+    ]
+    def capability_only(r):
+        x = np.asarray(r["x"], dtype=np.float32)
+        return np.concatenate([x[:, capability_columns].sum(axis=0),
+                               x[:, capability_columns].max(axis=0)])
+    capability_by_id = {r["session_id"]: capability_only(r) for r in records}
+    capability_model = LogisticRegression(max_iter=2000, class_weight="balanced", random_state=42)
+    capability_model.fit(np.stack([capability_by_id[sid] for sid in train_ids]), y_train)
+    capability_pred = capability_model.predict(np.stack([capability_by_id[sid] for sid in test_ids]))
+
+    capability_profile = defaultdict(lambda: {"sessions": 0, "sessions_with_denied_request": 0,
+                                                "sessions_with_high_risk_request": 0})
+    for r in records:
+        profile = capability_profile[r["scenario_label"]]
+        profile["sessions"] += 1
+        x = np.asarray(r["x"], dtype=np.float32)
+        profile["sessions_with_denied_request"] += int(x[:, NODE_FEATURES.index("log_denied_requests")].sum() > 0)
+        profile["sessions_with_high_risk_request"] += int(x[:, NODE_FEATURES.index("log_high_risk_requests")].sum() > 0)
+
     def report(y, pred):
         return {
             "accuracy": float(accuracy_score(y, pred)),
@@ -155,6 +180,13 @@ def main():
         "cross_partition_duplicate_groups": cross_partition_duplicate_groups,
         "text_only_baseline": report(y_test, text_pred),
         "pooled_graph_feature_baseline": report(y_test, feature_pred),
+        "capability_counter_only_shortcut_probe": report(y_test, capability_pred),
+        "capability_counter_profile_by_class": {k: dict(v) for k, v in capability_profile.items()},
+        "shortcut_review": (
+            "REVIEW_REQUIRED: capability counters alone are highly predictive"
+            if accuracy_score(y_test, capability_pred) >= 0.80
+            else "No high-accuracy capability-counter-only shortcut detected at the 0.80 diagnostic threshold."
+        ),
         "warning": "Synthetic held-out workflow families only. Baselines are diagnostics, not real-world security estimates."
     }
     output = Path(args.output)
