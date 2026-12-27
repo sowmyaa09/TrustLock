@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import hashlib
 from collections import defaultdict
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from sklearn.pipeline import make_pipeline
 from src.telemetry.schema import TelemetryEvent
 from src.ml.v7_features import (
     CLASS_NAMES, FEATURE_SCHEMA, NODE_FEATURES, before_decision,
-    events_to_graph, graph_fingerprint, load_v7_dataset,
+    events_to_graph,
 )
 
 
@@ -124,10 +125,11 @@ def main():
 
     fingerprints = defaultdict(list)
     for r in records:
-        fp = graph_fingerprint(type("Graph", (), {
-            "x": type("Tensor", (), {"tolist": lambda self: r["x"]})(),
-            "edge_index": type("Tensor", (), {"tolist": lambda self: r["edge_index"]})()
-        })())
+        payload = json.dumps(
+            {"x": r["x"], "edge_index": r["edge_index"]},
+            separators=(",", ":"),
+        )
+        fp = hashlib.sha256(payload.encode()).hexdigest()
         fingerprints[fp].append((r["split"], r["scenario_label"]))
     duplicate_groups = sum(1 for values in fingerprints.values() if len(values) > 1)
     result = {
