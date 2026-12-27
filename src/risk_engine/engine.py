@@ -38,7 +38,7 @@ class RiskEngine:
 
     def __init__(
         self,
-        semantic_model_path="models/trustlock_tfidf_clean_v3.joblib",
+        semantic_model_path=None,
         gin_checkpoint_path=None
     ):
         self.semantic_pipeline = None
@@ -52,9 +52,11 @@ class RiskEngine:
         # allows V7 experiments to pair a separately trained text artifact.
         # The default remains the existing V3 semantic model.
         # --------------------------------------------------
-        semantic_model_path = os.getenv(
-            "TRUSTLOCK_SEMANTIC_MODEL", semantic_model_path
-        )
+        if semantic_model_path is None:
+            semantic_model_path = os.getenv(
+                "TRUSTLOCK_SEMANTIC_MODEL",
+                "models/trustlock_tfidf_clean_v3.joblib",
+            )
         semantic_path = Path(semantic_model_path)
 
         if semantic_path.exists():
