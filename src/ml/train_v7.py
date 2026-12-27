@@ -106,7 +106,8 @@ def main():
     report = {
         "experiment": "TrustLock V7 GIN", "feature_schema": FEATURE_SCHEMA,
         "class_names": list(CLASS_NAMES), "best_epoch": best_epoch,
-        "validation": metrics(vy, vp), "test": metrics(ty, tp),\n        "test_inference_ms_per_graph": test_elapsed_ms / max(len(ty), 1),
+        "validation": metrics(vy, vp), "test": metrics(ty, tp),
+        "test_inference_ms_per_graph": test_elapsed_ms / max(len(ty), 1),
         "split_families": {s: sorted(v) for s, v in families.items()},
         "warning": "Synthetic held-out workflow families only; not real-world security performance.",
         "history": history,
