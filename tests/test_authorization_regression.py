@@ -92,6 +92,26 @@ class AuthorizationRegressionTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "SUCCESS")
 
+    def test_revocation_is_session_scoped(self):
+        self.tools.revoke_capability(
+            self.session, "worker_agent_b", "execute:system_command"
+        )
+        blocked = self.tools.execute_system_command(
+            self.session, "worker_agent_b", "SIMULATED command"
+        )
+        other_session = self.tools.execute_system_command(
+            "different-session", "worker_agent_b", "SIMULATED command"
+        )
+        self.assertEqual(blocked["status"], "BLOCKED")
+        self.assertEqual(other_session["status"], "SUCCESS")
+
+    def test_unknown_agent_cannot_invoke_registered_tool(self):
+        result = self.tools.execute_system_command(
+            self.session, "unknown_agent", "SIMULATED command"
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIsNone(result["output"] if "output" in result else None)
+
     def test_tc09_concurrent_calls_cannot_bypass_revocation(self):
         self.tools.revoke_capability(
             self.session, "worker_agent_b", "execute:system_command"
