@@ -16,6 +16,7 @@ import joblib
 
 from src.ml.inference import TrustLockGINInference
 from src.ml.inference_v5 import TrustLockGINInferenceV5
+from src.ml.inference_v7 import TrustLockGINInferenceV7
 
 
 class RiskEngine:
@@ -69,20 +70,18 @@ class RiskEngine:
             "TRUSTLOCK_GIN_VERSION", "v5"
         ).lower()
 
-        if self.gin_version not in ("v5", "legacy"):
+        if self.gin_version not in ("v5", "v7", "legacy"):
             raise ValueError(
-                "GIN version must be v5 or legacy."
+                "GIN version must be v5, v7, or legacy."
             )
 
         if gin_checkpoint_path is None:
             if self.gin_version == "v5":
-                gin_checkpoint_path = (
-                    "models/trustlock_gin_clean_v5.pth"
-                )
+                gin_checkpoint_path = "models/trustlock_gin_clean_v5.pth"
+            elif self.gin_version == "v7":
+                gin_checkpoint_path = "models/trustlock_gin_clean_v7.pth"
             else:
-                gin_checkpoint_path = (
-                    "models/trustlock_gin_clean_v4_11d.pth"
-                )
+                gin_checkpoint_path = "models/trustlock_gin_clean_v4_11d.pth"
 
         # --------------------------------------------------
         # 3. Load GIN safely
@@ -96,13 +95,11 @@ class RiskEngine:
         else:
             try:
                 if self.gin_version == "v5":
-                    self.gin_inference = TrustLockGINInferenceV5(
-                        checkpoint_path=str(gin_path)
-                    )
+                    self.gin_inference = TrustLockGINInferenceV5(checkpoint_path=str(gin_path))
+                elif self.gin_version == "v7":
+                    self.gin_inference = TrustLockGINInferenceV7(checkpoint_path=str(gin_path))
                 else:
-                    self.gin_inference = TrustLockGINInference(
-                        checkpoint_path=str(gin_path)
-                    )
+                    self.gin_inference = TrustLockGINInference(checkpoint_path=str(gin_path))
             except Exception as exc:
                 self.gin_error = str(exc)
 
@@ -201,7 +198,7 @@ class RiskEngine:
                 inference_events = events
 
                 if (
-                    self.gin_version == "v5"
+                    self.gin_version in ("v5", "v7")
                     and gin_events is not None
                 ):
                     inference_events = gin_events
