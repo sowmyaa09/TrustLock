@@ -132,7 +132,7 @@ Before changing production fusion thresholds, create a deterministic conflict ma
 - all ML detectors unavailable
 - malformed telemetry / risk-evaluation exception
 
-For every case, record the expected state, actual state, action, decision mode and whether the sensitive capability is blocked before execution. Keep classification metrics separate from enforcement metrics.
+For every case, record the expected state, actual state, action, decision mode and whether the sensitive capability is blocked before execution. Any required detector unavailable (semantic or GIN) must enter FAIL_SAFE; a single remaining detector must not silently authorize normal execution. Keep classification metrics separate from enforcement metrics.
 
 ## 6. Current status
 
