@@ -312,6 +312,12 @@ InjecAgent is an indirect prompt-injection benchmark, not a native M2M telemetry
 
 ---
 
+### AgentDojo source integration (static task metadata)
+
+The pinned AgentDojo submodule is checked out at commit `089ed468cf3ed0322acc66b0211f26d9d90dbf60`. TrustLock includes a static AST-based adapter at `benchmark_import/src/datasets/agentdojo_loader.py` that extracts declared injection-task goals, comments, suite names and task identifiers into `results/benchmark/agentdojo_injection_tasks.jsonl`.
+
+This adapter reads source definitions without importing or executing AgentDojo task classes. It makes no LLM/API calls and does not run tools or task environments. The resulting rows are **attack-task descriptions only**; they are not telemetry traces, benign examples, attack-success labels, or detector evaluation results. This integration is a reproducible source-data foundation, not a completed AgentDojo benchmark run.
+
 ## 5. Additional Experiments
 
 The repository contains separate experiments using InjecAgent-derived data.
