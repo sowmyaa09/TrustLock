@@ -47,7 +47,7 @@ class FusionPolicyTests(unittest.TestCase):
         engine.gin_version = "v5"
         return engine
 
-    def evaluate(self, engine, score=0.0, text=""):
+    def evaluate(self, engine, score=0.0, text="neutral test context"):
         structural = type("Structural", (), {"structural_score": score})()
         return engine.evaluate(
             events=[type("Event", (), {"text_context": text})()],
@@ -66,9 +66,10 @@ class FusionPolicyTests(unittest.TestCase):
         result = self.evaluate(self.engine(gin="SUSPICIOUS_EXPLOITATION"))
         self.assertEqual(result["state"], "NORMAL")
 
-    def test_high_structure_without_support_is_not_enough(self):
+    def test_high_structure_without_support_is_drift_not_suspicious(self):
         result = self.evaluate(self.engine(), score=0.95)
-        self.assertEqual(result["state"], "NORMAL")
+        self.assertEqual(result["state"], "BENIGN_DRIFT")
+        self.assertEqual(result["action"], "REALIGN_CONTEXT")
 
     def test_high_structure_plus_semantic_alert_revokes(self):
         result = self.evaluate(
