@@ -355,20 +355,15 @@ It evaluates all 2,108 original attack records across DH-Base, DH-Enhanced, DS-B
 
 The previously reported 1.00 accuracy and macro-F1 came from a benchmark-trained exploratory classifier with a record-level split. It is not accepted as external evaluation evidence under the guide's fixed-model/no-retraining requirement and must not be used as a TrustLock security-performance claim.
 
-### 6.4 Isolation Forest Experiment
+### 6.4 Historical Isolation Forest Experiment
 
-| Condition | Precision | Recall | F1-score | False Positive Rate |
-|---|---:|---:|---:|---:|
-| EASY | 0.459 | 0.235 | 0.311 | 0.278 |
-| HARD | 0.431 | 0.284 | 0.343 | 0.376 |
-
-These are exploratory results based on the experimental dataset and configured contamination settings.
+The previously recorded EASY/HARD Isolation Forest metrics came from an exploratory workflow using project-authored benign fillers and a fitted anomaly detector. They are not accepted InjecAgent benchmark results under the fixed-model/no-synthetic-benign requirement and must not be presented as external validation.
 
 ---
 
-## 7. Scenario Validation Results
+## 7. Historical Scenario Validation Results
 
-The three demonstration scenarios were executed through the telemetry, graph analysis and risk-classification pipeline.
+The following measurements are historical outputs from the earlier runtime policy and are retained for traceability. They are not evidence that the current fail-closed policy has been rerun.
 
 | Metric | Scenario A | Scenario B | Scenario C |
 |---|---:|---:|---:|
@@ -388,7 +383,7 @@ Additional observations:
 - A subsequent unauthorised invocation was blocked.
 - Safe report-writing functionality remained available.
 
-The graph pipeline validation completed successfully for all three scenarios.
+The graph pipeline validation completed successfully for the historical run. The current risk engine now enters FAIL_SAFE when either required ML detector is unavailable. The V5 checkpoint is not present in the GitHub checkout, so Scenario A/B/C must be rerun with the actual local model artifacts before these classifications can be treated as current.
 
 ---
 
@@ -542,7 +537,7 @@ V7 is maintained separately from the V5/V6 datasets and checkpoints. Its graph f
 
 The V7 generator records an unauthorized privileged request as a pre-decision pending intent; it does not include a successful sensitive invocation or a later policy-enforcement event in model input. Benign drift is represented through repeated authorized operations and successful capability checks. The text field is deliberately neutral across classes.
 
-**CI verification (2026-12-27):** The V7 pipeline completed dataset generation, raw-to-graph reconstruction and integrity audits, GIN training, RiskEngine inference smoke testing, and A0–A7 ablation in GitHub Actions. The generated 360-session dataset was balanced across three classes and used disjoint workflow families for train/validation/test. No duplicate graph fingerprints crossed partitions. The text-only baseline scored 63.33% accuracy and 0.6403 macro-F1; the pooled graph-feature baseline scored 86.67% and 0.8653. These baselines indicate that non-text aggregate behaviour is highly predictive, so the GIN result should not be attributed solely to message passing.
+**Earlier CI verification (2026-12-27, before the shortcut gate):** The V7 pipeline completed dataset generation, raw-to-graph reconstruction, GIN training, inference smoke testing and A0–A7 ablation on a 360-session synthetic dataset with balanced classes and disjoint workflow families. The GIN scored 93.33% accuracy and macro-F1; the pooled graph-feature baseline scored 86.67% and the text-only baseline 63.33%. These are historical synthetic results only. The suspicious class includes a pending ungranted high-risk capability request, which may make the class trivially identifiable from capability counters. A new held-out capability-counter-only probe now flags this risk, and V7 training is blocked at 0.80 accuracy or higher. The earlier scores are not accepted as validated model results until the dataset is redesigned, the new audit passes and training/ablation are rerun.
 
 The CI workflow now runs the fixed-model, attack-only InjecAgent evaluator on the four original cohorts (2,108 records). It does not generate benign fillers, retrain models or tune thresholds. It records source and model hashes and reports attack recall/FNR by cohort. Accuracy, precision, F1 and FPR are explicitly marked not estimable because no negative records are included. The saved V5 GIN is evaluated only when its checkpoint is present; otherwise its status is recorded as not evaluated. The workflow uses `pipefail` so benchmark exceptions cannot be hidden by `tee`.
 
