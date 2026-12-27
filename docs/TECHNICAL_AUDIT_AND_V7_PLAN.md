@@ -157,4 +157,47 @@ For every case, record the expected state, actual state, action, decision mode a
 - [ ] Full end-to-end regression suite rerun locally.
 - [ ] Only after those checks: decide whether V7 is suitable to merge or use in the demo.
 
-No V7 dataset, model, benchmark result, or completed acceptance gate is claimed by this document.
+## 7. CI evidence audit — 2026-12-27
+
+The isolated GitHub Actions run on commit `87138fa91ad90560dc155cf23c5baa67240a882a` completed successfully. The push and pull-request validation runs both reported success. The push run executed the following steps successfully:
+
+- Python compilation and unit/regression tests.
+- End-to-end Scenario A, B and C on the default V5 runtime.
+- V7 dataset generation, raw telemetry reconstruction and shortcut audit.
+- Temporary V7 checkpoint training and RiskEngine inference smoke test.
+- V7 A0-A7 ablation.
+- Static extraction of pinned AgentDojo injection-task descriptions.
+- InjecAgent semantic evaluation and saved V3 runtime-model evaluation.
+- Evidence artifact upload.
+
+### 7.1 V7 synthetic evaluation
+
+The CI artifact records 360 synthetic sessions, balanced across three classes in train (60/class), validation (30/class) and test (30/class). Workflow families are disjoint across the three partitions. All 360 raw sessions were reconstructed exactly; the audit reports 22 duplicate fingerprint groups and zero cross-partition duplicate groups.
+
+The V7 GIN test partition contains 90 synthetic sessions and reports 93.33% accuracy and 0.9333 macro-F1. Suspicious-class precision and recall are both 1.00 on this partition. These numbers are **synthetic held-out workflow-family results only**. The suspicious generator includes a pending, ungranted high-risk capability request before the decision point; this is a strong class-specific cue and remains a shortcut-learning risk. The metrics must not be presented as real-world security accuracy.
+
+The pooled graph-feature baseline reports 86.67% accuracy and 0.8653 macro-F1; the text-only baseline reports 63.33% accuracy and 0.6403 macro-F1. These are diagnostic baselines on the same synthetic data, not independent external validation.
+
+### 7.2 External-source integration status
+
+The static AgentDojo adapter exported 27 injection-task descriptions from four pinned v1 suites: banking (9), travel (7), workspace (6) and slack (5). The exported rows are attack-task descriptions only. No AgentDojo task environment, agent, tool, LLM or API was executed; there are no attack-success labels or benign counterpart records. Therefore this is source metadata ingestion, not an AgentDojo detector benchmark.
+
+### 7.3 External evaluation limitations
+
+The saved V3 semantic runtime model was evaluated against InjecAgent attack text paired with project-authored benign fillers. Across the tested settings, recall ranged approximately 4.6%–12.4%, with false-negative rates approximately 87.6%–95.4%. This indicates poor attack coverage by the saved runtime semantic model on this evaluation setup. The benign examples are not original InjecAgent benign sessions, so the results are a prototype diagnostic rather than a definitive benchmark.
+
+The saved V5 GIN evaluation was **skipped** in CI because `models/trustlock_gin_clean_v5.pth` is not present in the checkout. No V5 GIN metrics were generated. A successful workflow step here means the skip was handled explicitly, not that V5 was evaluated.
+
+### 7.4 Acceptance status after CI
+
+- [x] CI compilation, unit/regression tests and default-runtime Scenario A/B/C checks passed.
+- [x] V7 synthetic generation, reconstruction, training, inference smoke test and A0-A7 ablation ran in CI.
+- [x] Static AgentDojo source extraction ran and its output was included in the evidence artifact.
+- [ ] Remove or neutralize the V7 pending-high-risk-request class shortcut, then regenerate a new isolated V7 experiment and re-evaluate.
+- [ ] Improve semantic detector recall using a properly separated validation process and more representative benign data; do not tune on held-out test data.
+- [ ] Obtain the saved V5 checkpoint in CI through a safe, reproducible path before reporting V5 benchmark metrics.
+- [ ] Run a genuine AgentDojo evaluation with a documented safe/offline pipeline, or continue to describe the current integration as static metadata extraction.
+- [ ] Complete full TC01–TC10 end-to-end validation and local Windows-environment checks.
+- [ ] Review the open draft PR before any merge decision.
+
+The V7 experiment is technically reproducible in CI, but its synthetic shortcut and weak external semantic recall prevent a claim of validated real-world detection performance.
