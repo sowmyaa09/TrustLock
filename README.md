@@ -567,6 +567,16 @@ The V7 generator records an unauthorized privileged request as a pre-decision pe
 
 **Important:** These are design properties of the generator, not evidence that V7 has passed its audits. Inspect the generated duplicate counts and compare the text-only and pooled-feature baselines before interpreting any GIN metric.
 
+### One-command local validation
+
+After switching to the audit branch, run the PowerShell pipeline below. It compiles the project, runs the regression suite, creates clean_v7 only if it does not already exist, audits and trains V7 without overwriting an existing checkpoint, runs the V7 inference smoke test and A0-A7 ablation, then reruns the established Scenario A/B/C demonstrations on the default V5 runtime.
+
+```powershell
+.\scripts\validate_trustlock_v7.ps1
+```
+
+The script stops on the first failure and writes step logs plus a summary under `results/validation_<run_id>/`. Existing V5/V6 artifacts are not touched.
+
 ### Generate, audit and train V7
 
 ```bash
