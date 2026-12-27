@@ -88,6 +88,12 @@ class FusionPolicyTests(unittest.TestCase):
         result = self.evaluate(self.engine(), score=0.30)
         self.assertEqual(result["state"], "BENIGN_DRIFT")
 
+    def test_v7_does_not_promote_structural_only_variation_to_drift(self):
+        engine = self.engine()
+        engine.gin_version = "v7"
+        result = self.evaluate(engine, score=0.95)
+        self.assertEqual(result["state"], "NORMAL")
+
     def test_single_available_semantic_alert_does_not_revoke(self):
         result = self.evaluate(self.engine(
             semantic="SUSPICIOUS_EXPLOITATION", gin_available=False
