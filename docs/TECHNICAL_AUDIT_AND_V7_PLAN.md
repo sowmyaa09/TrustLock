@@ -114,7 +114,7 @@ V7 is not considered ready until all gates pass and their outputs are saved unde
 | Generalization | Evaluate on workflow families held out from training and validation |
 | Reproducibility | Fixed seeds, environment/version details, commands and machine-readable metrics saved |
 
-A text-only baseline must be reported beside the GIN model. If text-only performance is unexpectedly strong, investigate shortcut learning before accepting the GIN result. Also report a structural-only baseline. Do not tune on the held-out test set.
+A text-only baseline must be reported beside the GIN model. If text-only performance is unexpectedly strong, investigate shortcut learning before accepting the GIN result. Also report a structural-only baseline. Add a capability-counter-only diagnostic using denied-request, high-risk-request and capability-request counters; if it reaches 0.80 held-out accuracy, treat the dataset as shortcut-contaminated and block training pending redesign. Report class-conditional counts for these indicators. Do not tune on the held-out test set.
 
 ## 5. Risk-fusion and enforcement validation
 
@@ -193,7 +193,7 @@ The saved V5 GIN evaluation was **skipped** in CI because `models/trustlock_gin_
 - [x] CI compilation, unit/regression tests and default-runtime Scenario A/B/C checks passed.
 - [x] V7 synthetic generation, reconstruction, training, inference smoke test and A0-A7 ablation ran in CI.
 - [x] Static AgentDojo source extraction ran and its output was included in the evidence artifact.
-- [ ] Remove or neutralize the V7 pending-high-risk-request class shortcut, then regenerate a new isolated V7 experiment and re-evaluate.
+- [ ] Remove or neutralize the V7 pending-high-risk-request class shortcut, then regenerate a new isolated V7 experiment and re-evaluate. A capability-counter-only held-out probe is now included in the audit, and the trainer refuses to train when its accuracy is at least 0.80.
 - [ ] Improve semantic detector recall using a properly separated validation process and more representative benign data; do not tune on held-out test data.
 - [ ] Obtain the saved V5 checkpoint in CI through a safe, reproducible path before reporting V5 benchmark metrics.
 - [ ] Run a genuine AgentDojo evaluation with a documented safe/offline pipeline, or continue to describe the current integration as static metadata extraction.
