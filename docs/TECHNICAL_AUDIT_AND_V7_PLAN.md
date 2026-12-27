@@ -157,8 +157,8 @@ For every case, record the expected state, actual state, action, decision mode a
 - [ ] V7 generator, tests, reconstruction audit and training executed locally (GitHub source editing cannot execute the user's Python environment).
 - [ ] Review V7 duplicate counts and baseline metrics; revise generator if needed.
 - [ ] Execute the new fusion-policy and enforcement tests locally; they are authored but not yet run.
-- [ ] Rerun all end-to-end TC01–TC10 against the actual scenario runner and trained models; current regression tests cover component-level portions, not the full ten-case end-to-end suite.
-- [ ] Full end-to-end regression suite rerun locally.
+- [ ] Run the TC01–TC03 end-to-end simulator tests and TC04–TC10 component/model regression tests locally; the newly authored tests have not yet been executed in the user's Windows environment.
+- [ ] Run strict default-runtime Scenario A/B/C validation with the actual V5/V3 artifacts. The validation script now asserts expected classifications, selective revocation and safe-operation continuation; it fails if either detector is unavailable.
 - [ ] Only after those checks: decide whether V7 is suitable to merge or use in the demo.
 
 ## 7. CI evidence audit — 2026-12-27
@@ -196,8 +196,10 @@ These four supplied cohorts contain attack records only. Attack recall and false
 
 ### 7.4 Acceptance status after CI
 
-- [x] CI compilation, unit/regression tests and default-runtime Scenario A/B/C checks passed.
-- [x] V7 synthetic generation, reconstruction, training, inference smoke test and A0-A7 ablation ran in CI.
+- [x] Earlier CI compilation and unit/regression tests passed. The earlier Scenario A/B/C commands had no result assertions and are not accepted as end-to-end model validation.
+- [ ] Latest CI run must confirm the new tests and strict runtime validation step; if the V5/V3 artifacts are absent, CI explicitly skips model-backed scenarios and reports no runtime validation.
+- [x] Earlier CI ran V7 synthetic generation, reconstruction, training, inference smoke test and A0-A7 ablation before the new shortcut gate was added.
+- [ ] Current V7 trainer is gated by a digest-matched capability-counter shortcut audit; the latest CI result must show whether the dataset passes.
 - [x] Static AgentDojo source extraction ran and its output was included in the evidence artifact.
 - [ ] Remove or neutralize the V7 pending-high-risk-request class shortcut, then regenerate a new isolated V7 experiment and re-evaluate. A capability-counter-only held-out probe is now included in the audit, and the trainer refuses to train when its accuracy is at least 0.80.
 - [ ] Execute the corrected fixed-model InjecAgent attack-only evaluator and review the four cohort recall/FNR results. Obtain original benign/negative benchmark records before claiming accuracy, precision, F1 or FPR.
