@@ -59,6 +59,14 @@ def main():
             forbidden = {"scenario_label", "workflow_family", "split", "label", "y"}
             if forbidden.intersection(payload):
                 raw_leak_fields.append(session)
+        csv_rows = sorted(grouped[session], key=lambda row: int(row["event_index"]))
+        if len(csv_rows) != len(events):
+            raise ValueError(f"CSV/raw event-count mismatch: {session}")
+        for index, (row, event) in enumerate(zip(csv_rows, events)):
+            if int(row["event_index"]) != index:
+                raise ValueError(f"Non-contiguous CSV event index: {session}")
+            if row["operation"] != event.operation.value or row["agent_id"] != event.agent_id:
+                raise ValueError(f"CSV/raw telemetry mismatch: {session}")
         graph, _ = events_to_graph(events)
         record = by_id[session]
         saved_x = np.asarray(record["x"], dtype=np.float32)
