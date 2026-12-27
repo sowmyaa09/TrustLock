@@ -14,6 +14,11 @@ The framework aims to prevent suspicious operations while allowing unrelated leg
 
 ---
 
+## Documentation
+
+- `docs/REQUIREMENTS_AND_THREAT_MODEL.md` — assets, trust boundaries, threats, functional/non-functional requirements, enforcement and limitations.
+- `docs/TECHNICAL_AUDIT_AND_V7_PLAN.md` — source-verified findings, V7 design and verification status.
+
 ## 1. Project Objectives
 
 TrustLock is designed to:
