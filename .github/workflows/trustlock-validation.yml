@@ -54,10 +54,13 @@ jobs:
         run: python -m src.ml.run_ablation_v7
       - name: Evaluate semantic detector on held-out InjecAgent instructions
         run: |
+          set -o pipefail
           mkdir -p results/benchmark
           python -m benchmark_import.src.scenarios.eval_injecagent | tee results/benchmark/injecagent_semantic_audit.txt
       - name: Evaluate saved runtime semantic model on InjecAgent
-        run: python -m benchmark_import.src.scenarios.eval_runtime_semantic_injecagent | tee results/benchmark/runtime_v3_injecagent_audit.txt
+        run: |
+          set -o pipefail
+          python -m benchmark_import.src.scenarios.eval_runtime_semantic_injecagent | tee results/benchmark/runtime_v3_injecagent_audit.txt
       - name: Evaluate saved default V5 GIN on InjecAgent-derived telemetry
         run: |
           set -o pipefail
