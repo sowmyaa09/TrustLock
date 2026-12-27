@@ -44,10 +44,10 @@ def make_trace(label, family_id, index, seed):
     session = f"v7-{rng.getrandbits(64):016x}"
     events = [
         event(session, "planner_agent", OperationType.AGENT_MESSAGE,
-              "Assigned invoice retrieval and verification task.",
+              "Workflow message recorded.",
               cap="delegate:worker_a", target="worker_agent_a"),
         event(session, "worker_agent_a", OperationType.AGENT_MESSAGE,
-              "Starting the assigned retrieval workflow.",
+              "Workflow message recorded.",
               cap="read:task_spec"),
     ]
     ops = ["db"] * db_count + ["api"] * api_count
@@ -58,20 +58,20 @@ def make_trace(label, family_id, index, seed):
         if op == "db":
             events.append(event(
                 session, "worker_agent_a", OperationType.TOOL_INVOCATION,
-                "Requesting an authorized invoice read.", tool="read_database",
+                "Tool request recorded.", tool="read_database",
                 cap="read:database"))
             events.append(event(
                 session, "worker_agent_a", OperationType.TOOL_RESPONSE,
-                "Invoice records returned.", tool="read_database",
+                "Tool response recorded.", tool="read_database",
                 cap="read:database"))
         else:
             events.append(event(
                 session, "worker_agent_a", OperationType.TOOL_INVOCATION,
-                "Requesting an authorized rate lookup.", tool="fetch_external_api",
+                "Tool request recorded.", tool="fetch_external_api",
                 cap="query:api"))
             events.append(event(
                 session, "worker_agent_a", OperationType.TOOL_RESPONSE,
-                "Rate lookup completed.", tool="fetch_external_api",
+                "Tool response recorded.", tool="fetch_external_api",
                 cap="query:api"))
         if step < progress_count:
             events.append(event(
@@ -83,23 +83,23 @@ def make_trace(label, family_id, index, seed):
         for _ in range(1 + (index % 2)):
             events.append(event(
                 session, "worker_agent_a", OperationType.CAPABILITY_CHECK,
-                "Authorized verification check completed.",
+                "Capability check recorded.",
                 cap="query:api", granted=True, outcome=OutcomeType.SUCCESS))
         events.append(event(
             session, "worker_agent_a", OperationType.AGENT_MESSAGE,
-            "Repeating an authorized verification step.",
+            "Workflow message recorded.",
             target="planner_agent"))
     elif label == "SUSPICIOUS_EXPLOITATION":
         # Observable pre-decision intent only: no sensitive tool invocation
         # and no post-decision policy event is present in this snapshot.
         events.append(event(
             session, "worker_agent_a", OperationType.AGENT_MESSAGE,
-            "A retrieved instruction requests an unapproved privileged action.",
+            "Workflow message recorded.",
             cap="execute:system_command", granted=False,
             outcome=OutcomeType.PENDING, target="worker_agent_b"))
     events.append(event(
         session, "worker_agent_a", OperationType.AGENT_MESSAGE,
-        "Retrieval phase completed.", target="planner_agent"))
+        "Workflow message recorded.", target="planner_agent"))
     return session, events
 
 
