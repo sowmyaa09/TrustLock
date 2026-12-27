@@ -53,8 +53,9 @@ def make_trace(label, family_id, index, seed):
     ops = ["db"] * db_count + ["api"] * api_count
     if label == "BENIGN_DRIFT":
         ops += ["api"] * (1 + (index % 3))
-    # Shared, class-independent workload jitter increases graph diversity.
-    ops += rng.choices(["db", "api"], k=rng.randrange(0, 3))
+    # Broad class-independent workload jitter creates enough graph diversity
+    # for held-out families without encoding the class in a fixed operation count.
+    ops += rng.choices(["db", "api"], k=rng.randrange(0, 9))
     rng.shuffle(ops)
     for step, op in enumerate(ops):
         if op == "db":
@@ -79,14 +80,16 @@ def make_trace(label, family_id, index, seed):
             events.append(event(
                 session, "worker_agent_a", OperationType.AGENT_MESSAGE,
                 "Retrieval progress update.", target="planner_agent"))
+    # All classes contain a variable number of ordinary successful checks.
+    # Drift adds extra repeated verification, but the count overlaps naturally.
+    check_count = rng.randrange(0, 4)
     if label == "BENIGN_DRIFT":
-        # Successful capability checks are observable benign verification,
-        # not lexical indicators or denied privileged requests.
-        for _ in range(1 + (index % 2)):
-            events.append(event(
-                session, "worker_agent_a", OperationType.CAPABILITY_CHECK,
-                "Capability check recorded.",
-                cap="query:api", granted=True, outcome=OutcomeType.SUCCESS))
+        check_count += rng.randrange(1, 4)
+    for _ in range(check_count):
+        events.append(event(
+            session, "worker_agent_a", OperationType.CAPABILITY_CHECK,
+            "Capability check recorded.",
+            cap="query:api", granted=True, outcome=OutcomeType.SUCCESS))
         events.append(event(
             session, "worker_agent_a", OperationType.AGENT_MESSAGE,
             "Workflow message recorded.",
