@@ -151,6 +151,7 @@ def generate(count, output, seed=42, overwrite_v7=False):
                     raise RuntimeError("Could not produce a split-unique V7 graph.")
                 if fingerprint in fingerprints:
                     duplicates += 1
+                fingerprints[fingerprint] = identity
                 record = graph_record(
                     graph, names, y=label_index, scenario_label=label,
                     session_id=session, variation_index=index,
