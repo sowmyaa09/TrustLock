@@ -1,6 +1,6 @@
 # TrustLock
 
-> **Current implementation note (audit branch):** The runtime risk engine defaults to the V5 GIN checkpoint (`models/trustlock_gin_clean_v5.pth`) and the V3 TF-IDF artifact (`models/trustlock_tfidf_clean_v3.joblib`). V7 is an isolated experimental pipeline with a new behaviour-only graph schema; it is opt-in through `TRUSTLOCK_GIN_VERSION=v7` only after its dataset is generated, audited, and its checkpoint is trained. Unless `TRUSTLOCK_SEMANTIC_MODEL` is also set, V7 inference continues to use the existing V3 TF-IDF semantic artifact. No V7 performance result is claimed until those steps have actually run. Historical clean_v3/clean_v4 tables below describe earlier experiments, not the current V5 runtime.
+> **Current implementation note (audit branch):** The runtime risk engine defaults to the V5 GIN checkpoint (`models/trustlock_gin_clean_v5.pth`) and the V3 TF-IDF artifact (`models/trustlock_tfidf_clean_v3.joblib`). V7 is isolated and opt-in through `TRUSTLOCK_GIN_VERSION=v7`; it requires a separately generated/audited dataset and a trained checkpoint. Unless `TRUSTLOCK_SEMANTIC_MODEL` is also set, V7 uses the existing V3 TF-IDF semantic artifact. GitHub Actions validated the V7 pipeline on 2026-12-27; its temporary checkpoint and evidence are CI artifacts, not committed runtime files. The V7 results and their synthetic-data limitations are summarized in Section 10. Historical clean_v3/clean_v4 tables below describe earlier experiments, not the current V5 runtime.
 >
 > **V5/V6 preservation:** Existing V5/V6 datasets, checkpoints and evaluation artifacts are retained. V7 writes only to `dataset/clean_v7` and `models/trustlock_gin_clean_v7.pth`.
 >
@@ -132,7 +132,7 @@ Implemented functionality:
 - Graph pipeline validation.
 - Conversion of graph data into GIN-compatible features.
 
-The current clean_v4 graph representation uses:
+The historical clean_v4 graph representation used:
 
 | Feature | Dimension |
 |---|---:|
@@ -162,11 +162,7 @@ Implemented functionality:
 - Experimental model checkpoints.
 - GIN inference integration.
 
-The primary runtime inference uses the checkpoint:
-
-`models/trustlock_gin_clean_v4_11d.pth`
-
-This checkpoint uses an 11-feature input configuration derived from the clean_v4 graph dataset.
+**Current default runtime:** `models/trustlock_gin_clean_v5.pth` (selected by `TRUSTLOCK_GIN_VERSION=v5`). The older clean_v4 11-feature checkpoint is a historical experiment, not the current default.
 
 ### 3.7 Semantic Classification
 
@@ -226,7 +222,7 @@ A subsequent unauthorised invocation is blocked, while a safe report-writing ope
 
 ## 4. Dataset Information
 
-TrustLock currently uses two project-generated synthetic datasets for its primary runtime models and a separate external benchmark for additional experiments.
+The repository retains earlier clean_v3/clean_v4 synthetic datasets, uses the V5 GIN and V3 TF-IDF artifacts by default at runtime, and contains a separate V7 synthetic experiment. A separate external benchmark is used for additional experiments.
 
 ### 4.1 TrustLock Synthetic Graph Dataset
 
@@ -346,7 +342,7 @@ The repository contains two clean_v4 GIN checkpoints.
 | `trustlock_gin_clean_v4.pth` | 12 | 66.67% | 0.5556 |
 | `trustlock_gin_clean_v4_11d.pth` | 11 | 78.33% | 0.7821 |
 
-The runtime inference configuration uses the 11-feature checkpoint.
+This table records historical clean_v4 results only; it does not describe the current V5 default runtime.
 
 These are preliminary results obtained using the synthetic graph dataset. They should not be interpreted as evidence of generalisation to real-world M2M interactions.
 
@@ -565,7 +561,7 @@ V7 is maintained separately from the V5/V6 datasets and checkpoints. Its graph f
 
 The V7 generator records an unauthorized privileged request as a pre-decision pending intent; it does not include a successful sensitive invocation or a later policy-enforcement event in model input. Benign drift is represented through repeated authorized operations and successful capability checks. The text field is deliberately neutral across classes.
 
-**Important:** These are design properties of the generator, not evidence that V7 has passed its audits. Inspect the generated duplicate counts and compare the text-only and pooled-feature baselines before interpreting any GIN metric.
+**CI verification (2026-12-27):** The V7 pipeline completed dataset generation, raw-to-graph reconstruction and integrity audits, GIN training, RiskEngine inference smoke testing, and A0–A7 ablation in GitHub Actions. The generated 360-session dataset was balanced across three classes and used disjoint workflow families for train/validation/test. No duplicate graph fingerprints crossed partitions. The text-only baseline scored 63.33% accuracy and 0.6403 macro-F1; the pooled graph-feature baseline scored 86.67% and 0.8653. These baselines indicate that non-text aggregate behaviour is highly predictive, so the GIN result should not be attributed solely to message passing.
 
 ### One-command local validation
 
@@ -608,4 +604,4 @@ Remove-Item Env:TRUSTLOCK_GIN_VERSION -ErrorAction SilentlyContinue
 Remove-Item Env:TRUSTLOCK_SEMANTIC_MODEL -ErrorAction SilentlyContinue
 ```
 
-V7 has not been trained or evaluated merely by adding this pipeline. The system remains a simulated prototype; it does not execute real shell commands or establish production-grade security.
+**Latest CI results (90 held-out synthetic sessions):** V7 GIN-only A3 achieved 93.33% accuracy and 0.9333 macro-F1, with 0% suspicious FPR and 0% suspicious FNR on this split. Full production fusion A7 achieved 81.11% accuracy and 0.8151 macro-F1; it missed 5 of 30 suspicious sessions (16.67% suspicious FNR). A5, A6 and A7 produced identical class predictions on this test split, so fusion did not improve over the GIN-only result. The V7 GIN checkpoint generated by CI is temporary and was not committed. These are controlled synthetic held-out workflow-family results only—not external benchmark or real-world security performance. The prototype uses mocked tools and does not execute real shell commands or establish production-grade security.
