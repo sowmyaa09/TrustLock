@@ -249,6 +249,7 @@ class RiskEngine:
         )
 
         all_ml_unavailable = not ml_available
+        detector_degraded = not (semantic_available and gin_available)
 
         # --------------------------------------------------
         # 7. Confidence-aware suspicious evidence
@@ -323,14 +324,20 @@ class RiskEngine:
         # --------------------------------------------------
         # 9. Final decision with fail-safe fallback
         # --------------------------------------------------
-        if all_ml_unavailable:
+        if detector_degraded:
             state = "SUSPICIOUS_EXPLOITATION"
             action = "REVOKE_CAPABILITY"
             decision_mode = "FAIL_SAFE"
+            unavailable = []
+            if not semantic_available:
+                unavailable.append("semantic")
+            if not gin_available:
+                unavailable.append("GIN")
             reason_prefix = (
-                "FAIL-SAFE ACTIVATED: Both ML detectors "
-                "are unavailable. Capability revocation "
-                "requested to prevent silent authorization."
+                "FAIL-SAFE ACTIVATED: Required detector(s) unavailable: "
+                + ", ".join(unavailable)
+                + ". Capability revocation requested; degraded detection "
+                "must not silently become an allow decision."
             )
 
         elif suspicious_detected:
@@ -411,6 +418,7 @@ class RiskEngine:
 
             "ml_available": ml_available,
             "all_ml_unavailable": all_ml_unavailable,
+            "detector_degraded": detector_degraded,
 
             "matched_threats": matched_threats,
             "keyword_alert": keyword_alert,
