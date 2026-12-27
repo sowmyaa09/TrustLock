@@ -155,9 +155,9 @@ def generate(count, output, seed=42, overwrite_v7=False):
                 records.append(record)
                 split_counts[(split, label)] += 1
                 family_counts[(f"wf_{family_id:02d}", label)] += 1
-                label_dir = raw / label.lower()
-                label_dir.mkdir(exist_ok=True)
-                with (label_dir / f"{session}.jsonl").open("w", encoding="utf-8") as f:
+                session_dir = raw / "sessions"
+                session_dir.mkdir(exist_ok=True)
+                with (session_dir / f"{session}.jsonl").open("w", encoding="utf-8") as f:
                     for event_index, item in enumerate(events):
                         row = item.model_dump(mode="json")
                         f.write(json.dumps(row, ensure_ascii=False) + "\n")
