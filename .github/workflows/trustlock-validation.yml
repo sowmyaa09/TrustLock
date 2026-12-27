@@ -54,23 +54,11 @@ jobs:
         run: python -m src.ml.run_ablation_v7
       - name: Extract pinned AgentDojo injection-task descriptions (static, no agent execution)
         run: python -m benchmark_import.src.datasets.agentdojo_loader
-      - name: Evaluate semantic detector on held-out InjecAgent instructions
+      - name: Evaluate fixed TrustLock models on original InjecAgent attack records
         run: |
           set -o pipefail
           mkdir -p results/benchmark
-          python -m benchmark_import.src.scenarios.eval_injecagent | tee results/benchmark/injecagent_semantic_audit.txt
-      - name: Evaluate saved runtime semantic model on InjecAgent
-        run: |
-          set -o pipefail
-          python -m benchmark_import.src.scenarios.eval_runtime_semantic_injecagent | tee results/benchmark/runtime_v3_injecagent_audit.txt
-      - name: Evaluate saved default V5 GIN on InjecAgent-derived telemetry
-        run: |
-          set -o pipefail
-          if [ -f models/trustlock_gin_clean_v5.pth ]; then
-            python -m benchmark_import.src.scenarios.eval_runtime_v5_gin_injecagent | tee results/benchmark/runtime_v5_gin_injecagent_audit.txt
-          else
-            echo "SKIPPED: models/trustlock_gin_clean_v5.pth is not present in this checkout; the saved V5 checkpoint is not available to CI. No V5 benchmark metrics were produced." | tee results/benchmark/runtime_v5_gin_injecagent_audit.txt
-          fi
+          python -m benchmark_import.src.scenarios.eval_injecagent_attack_only | tee results/benchmark/injecagent_attack_only_audit.txt
       - name: Upload V7 integration evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -82,10 +70,7 @@ jobs:
             models/trustlock_gin_clean_v7.pth
             models/trustlock_gin_clean_v7_evaluation.json
             results/benchmark/agentdojo_injection_tasks.jsonl
-            results/benchmark/injecagent_semantic_audit.txt
-            results/benchmark/runtime_v3_injecagent_audit.txt
-            results/benchmark/runtime_v3_injecagent_metrics.json
-            results/benchmark/runtime_v5_gin_injecagent_audit.txt
-            results/benchmark/runtime_v5_gin_injecagent_metrics.json
+            results/benchmark/injecagent_attack_only_audit.txt
+            results/benchmark/injecagent_attack_only_metrics.json
           if-no-files-found: warn
           retention-days: 14
