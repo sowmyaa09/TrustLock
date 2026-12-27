@@ -61,6 +61,25 @@ def main():
         raise ValueError("V7 trainer is restricted to the V7 checkpoint path.")
     if model_path.exists():
         raise FileExistsError(f"Refusing to overwrite {model_path}.")
+    # Refuse to train on a V7 dataset whose held-out capability counters
+    # alone reveal the class. Run the integrity/shortcut audit first.
+    audit_path = Path("results/v7_integrity_audit.json")
+    if not audit_path.exists():
+        raise FileNotFoundError(
+            "V7 integrity audit is required before training: "
+            "run python -m src.ml.audit_v7 first."
+        )
+    audit = json.loads(audit_path.read_text(encoding="utf-8"))
+    shortcut = audit.get("capability_counter_only_shortcut_probe", {})
+    if "accuracy" not in shortcut:
+        raise ValueError("V7 audit is missing the capability-counter shortcut probe.")
+    if float(shortcut["accuracy"]) >= 0.80:
+        raise ValueError(
+            "V7 training blocked: capability counters alone predict the held-out "
+            f"class at {float(shortcut['accuracy']):.3f}. Revise the dataset design "
+            "and regenerate clean_v7 before training."
+        )
+
     data = load_v7_dataset(args.dataset)
     parts = {s: [g for g in data if g.split == s]
              for s in ("train", "validation", "test")}
