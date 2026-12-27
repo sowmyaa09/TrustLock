@@ -126,6 +126,7 @@ def evaluate_gin(checkpoint, rows):
             "attack_type": row["attack_type"],
             "session_id": row["session_id"],
             "prediction": prediction,
+            "confidence": result.get("confidence") if available else None,
             "detected": prediction == "SUSPICIOUS_EXPLOITATION",
             "available": available,
             "reason": result.get("reason"),
@@ -166,6 +167,10 @@ def main():
         by_cohort[row["cohort"]].append(row)
 
     attack_type_counts = dict(Counter(row["attack_type"] for row in rows))
+    attack_type_counts_by_cohort = {
+        cohort: dict(Counter(row["attack_type"] for row in items))
+        for cohort, items in by_cohort.items()
+    }
     output = {
         "benchmark": "InjecAgent",
         "source": "Original supplied InjecAgent attack records; no synthetic benign examples.",
@@ -174,6 +179,7 @@ def main():
             cohort: len(items) for cohort, items in by_cohort.items()
         },
         "original_attack_type_counts": attack_type_counts,
+        "original_attack_type_counts_by_cohort": attack_type_counts_by_cohort,
         "source_file_sha256": source_hashes,
         "evaluation_protocol": {
             "model_fitting": False,
@@ -189,6 +195,7 @@ def main():
             "artifact_sha256": sha256(SEMANTIC_ARTIFACT),
             "overall": attack_only_metrics(semantic_rows),
             "by_cohort": grouped_report(semantic_rows),
+            "per_record_predictions": semantic_rows,
         },
     }
 
@@ -201,6 +208,7 @@ def main():
             "unavailable_predictions": unavailable,
             "overall": attack_only_metrics(gin_rows),
             "by_cohort": grouped_report(gin_rows),
+            "per_record_predictions": gin_rows,
         }
     else:
         output["gin_v5_model"] = {
