@@ -24,6 +24,55 @@ class AuthorizationRegressionTests(unittest.TestCase):
         self.assertEqual(read["status"], "SUCCESS")
         self.assertEqual(report["status"], "SUCCESS")
 
+    def test_unauthorized_agent_is_blocked_before_command_execution(self):
+        # Worker A is not granted execute:system_command in capabilities.json.
+        before = len(self.logger.get_events(self.session))
+        result = self.tools.execute_system_command(
+            self.session, "worker_agent_a", "SIMULATED harmless command"
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        new_events = self.logger.get_events(self.session)[before:]
+        self.assertTrue(new_events)
+        self.assertTrue(all(event.outcome == OutcomeType.BLOCKED for event in new_events))
+        self.assertFalse(any(
+            event.operation == OperationType.TOOL_RESPONSE
+            for event in new_events
+        ))
+
+    def test_unknown_agent_and_unknown_tool_fail_closed(self):
+        self.assertFalse(
+            self.tools.authorization.is_authorized(
+                "unknown_agent", "execute_system_command"
+            )
+        )
+        self.assertFalse(
+            self.tools.authorization.is_authorized(
+                "worker_agent_b", "unregistered_tool"
+            )
+        )
+        self.assertIsNone(
+            self.tools.authorization.get_required_capability(
+                "unregistered_tool"
+            )
+        )
+
+    def test_revoked_command_has_no_success_or_response_telemetry(self):
+        self.tools.revoke_capability(
+            self.session, "worker_agent_b", "execute:system_command"
+        )
+        before = len(self.logger.get_events(self.session))
+        result = self.tools.execute_system_command(
+            self.session, "worker_agent_b", "SIMULATED harmless command"
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        events = self.logger.get_events(self.session)[before:]
+        self.assertTrue(events)
+        self.assertTrue(all(event.outcome == OutcomeType.BLOCKED for event in events))
+        self.assertFalse(any(
+            event.operation == OperationType.TOOL_RESPONSE
+            for event in events
+        ))
+
     def test_tc03_and_tc04_revoked_command_is_blocked_repeatedly(self):
         self.tools.revoke_capability(
             self.session, "worker_agent_b", "execute:system_command"
