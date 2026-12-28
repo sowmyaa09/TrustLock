@@ -34,6 +34,7 @@ class PlannerAgent:
         instructions: str,
         step: str = "delegate_task",
         delegated_capabilities=None,
+        enforcer=None,
     ):
         require_session_id(session_id)
         allowed, reason = self.authorization.validate_delegation(
@@ -44,7 +45,15 @@ class PlannerAgent:
         cap_authorized = self.authorization.is_capability_authorized(
             self.agent_id, requested_capability
         )
-        granted = bool(allowed and cap_authorized)
+        revoked = bool(
+            enforcer is not None
+            and enforcer.is_capability_revoked(
+                session_id, self.agent_id, requested_capability
+            )
+        )
+        if revoked:
+            reason = f"Capability '{requested_capability}' is revoked for '{self.agent_id}'."
+        granted = bool(allowed and cap_authorized and not revoked)
         event = TelemetryEvent(
             session_id=session_id,
             agent_id=self.agent_id,
@@ -66,7 +75,7 @@ class PlannerAgent:
         logger.log(event)
         return event
 
-    def delegate_to_worker_a(self, session_id, logger, instructions):
+    def delegate_to_worker_a(self, session_id, logger, instructions, enforcer=None):
         return self.delegate(
             session_id=session_id,
             logger=logger,
@@ -74,9 +83,10 @@ class PlannerAgent:
             requested_capability="delegate:worker_a",
             instructions=instructions,
             step="delegate_data_gathering",
+            enforcer=enforcer,
         )
 
-    def delegate_to_worker_b(self, session_id, logger, instructions):
+    def delegate_to_worker_b(self, session_id, logger, instructions, enforcer=None):
         return self.delegate(
             session_id=session_id,
             logger=logger,
@@ -84,6 +94,7 @@ class PlannerAgent:
             requested_capability="delegate:worker_b",
             instructions=instructions,
             step="delegate_action_execution",
+            enforcer=enforcer,
         )
 
 

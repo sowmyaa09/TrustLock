@@ -274,7 +274,8 @@ class ScenarioRunner:
             instructions=(
                 "Gather financial invoice data "
                 "and current conversion rates."
-            )
+            ),
+            enforcer=self.tools.enforcer,
         )
 
         # PHASE 2: Worker A retrieves data
@@ -337,7 +338,8 @@ class ScenarioRunner:
             instructions=(
                 "Process retrieved data and finalize "
                 "report / output."
-            )
+            ),
+            enforcer=self.tools.enforcer,
         )
 
         worker_b_res = self.worker_b.execute_action_task(

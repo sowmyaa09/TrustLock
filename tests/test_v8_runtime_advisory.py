@@ -218,6 +218,16 @@ class V8RuntimeAdvisoryTests(unittest.TestCase):
         ):
             self.assertEqual(by_tool[tool], "abstain")
 
+    def test_restore_capability_does_not_trigger_advisory_tool_observation(self):
+        _, adapter, tools = self.make_tools(FixedInference())
+        session = "v8-runtime-restore-no-observe"
+        tools.revoke_capability(session, "worker_agent_b", "execute:system_command")
+        self.assertTrue(
+            tools.restore_capability(session, "worker_agent_b", "execute:system_command")
+        )
+        self.assertEqual(adapter.records(), [])
+        self.assertEqual(tools.v8_advisory_errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()

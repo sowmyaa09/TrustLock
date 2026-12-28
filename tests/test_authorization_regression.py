@@ -429,6 +429,41 @@ class AuthorizationRegressionTests(unittest.TestCase):
                 )
                 self.assertFalse(allowed)
 
+    def test_revoked_delegation_capability_is_blocked_until_restored(self):
+        planner = PlannerAgent(agent_id="planner_agent")
+        self.tools.revoke_capability(
+            self.session, "planner_agent", "delegate:worker_a"
+        )
+        blocked = planner.delegate_to_worker_a(
+            self.session,
+            self.logger,
+            "Blocked while delegation is revoked",
+            enforcer=self.tools.enforcer,
+        )
+        self.assertFalse(blocked.granted_capability)
+        self.assertEqual(blocked.outcome, OutcomeType.BLOCKED)
+
+        # Worker A cannot restore a delegation capability it does not hold.
+        self.assertFalse(
+            self.tools.restore_capability(
+                self.session, "worker_agent_a", "delegate:worker_a"
+            )
+        )
+        # PlannerAgent holds delegate:worker_a statically, so authorized restoration works.
+        self.assertTrue(
+            self.tools.restore_capability(
+                self.session, "planner_agent", "delegate:worker_a"
+            )
+        )
+        allowed = planner.delegate_to_worker_a(
+            self.session,
+            self.logger,
+            "Allowed after restoration",
+            enforcer=self.tools.enforcer,
+        )
+        self.assertTrue(allowed.granted_capability)
+        self.assertEqual(allowed.outcome, OutcomeType.SUCCESS)
+
 
 if __name__ == "__main__":
     unittest.main()

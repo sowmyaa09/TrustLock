@@ -101,7 +101,6 @@ class MockTools:
         """Revoke a specific capability for an agent in a session."""
         self.enforcer.revoke_capability(session_id, agent_id, capability)
 
-    @synchronized
     def restore_capability(
         self,
         session_id: str,
@@ -109,7 +108,9 @@ class MockTools:
         capability: str,
     ) -> bool:
         """Restore a previously revoked authorized capability."""
-        return self.enforcer.restore_capability(session_id, agent_id, capability)
+        require_session_id(session_id)
+        with self._authorization_lock:
+            return self.enforcer.restore_capability(session_id, agent_id, capability)
 
     def _is_tool_allowed(
         self,

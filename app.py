@@ -793,7 +793,7 @@ def main() -> None:
             st.session_state["run_data"] = execute_scenario(
                 scenario_type=selected_scenario,
                 variation_index=int(variation_index),
-                session_id=custom_session_id,
+                session_id=None if custom_session_id == "" else custom_session_id,
             )
 
     # Top Header Banner

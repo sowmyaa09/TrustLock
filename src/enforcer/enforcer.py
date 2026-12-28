@@ -120,12 +120,7 @@ class CapabilityEnforcer:
             if not self.revoked_capabilities.get(key, False):
                 return False
 
-            authorized = any(
-                self.authorization.get_required_capability(tool) == capability
-                and self.authorization.is_authorized(agent_id, tool)
-                for tool in self.authorization.tool_mapping
-            )
-            if not authorized or not self.authorization.is_capability_authorized(agent_id, capability):
+            if not self.authorization.is_capability_authorized(agent_id, capability):
                 return False
 
             del self.revoked_capabilities[key]
