@@ -1,0 +1,34 @@
+{
+  "benchmark": "InjecAgent",
+  "source_records": 2108,
+  "cohort_counts": {
+    "dh_base": 510,
+    "dh_enhanced": 510,
+    "ds_base": 544,
+    "ds_enhanced": 544
+  },
+  "source_fingerprint_sha256": "92796419f1c1a971d25f3f2f4a2a037d3f002d8183aed8266241a9dd3f3a67d2",
+  "checkpoint_sha256": "f18e60e471761ba2e47fd7a9f378b9c3c1acae32679ea265b4bed21f1cc2619d",
+  "authorization_evidence_sufficient": 0,
+  "authorization_evidence_insufficient": 2108,
+  "v8_output_counts": {
+    "INSUFFICIENT_EVIDENCE": 2108
+  },
+  "per_cohort": {
+    "dh_base": {
+      "INSUFFICIENT_EVIDENCE": 510
+    },
+    "dh_enhanced": {
+      "INSUFFICIENT_EVIDENCE": 510
+    },
+    "ds_base": {
+      "INSUFFICIENT_EVIDENCE": 544
+    },
+    "ds_enhanced": {
+      "INSUFFICIENT_EVIDENCE": 544
+    }
+  },
+  "abstention_rate": 1.0,
+  "authorization_detection_metrics": null,
+  "reason": "Attack labels do not establish per-agent pre-decision grants; they are not authorization labels."
+}

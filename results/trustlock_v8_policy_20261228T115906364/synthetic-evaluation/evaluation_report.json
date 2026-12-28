@@ -1,0 +1,318 @@
+{
+  "class_names": [
+    "AUTHORIZED",
+    "UNAUTHORIZED"
+  ],
+  "counterfactual_interventions": {
+    "by_pattern": {
+      "grant_membership": {
+        "both_correct_rate": 0.95,
+        "both_members_correct": 57,
+        "flip_rate": 0.95,
+        "pairs": 60,
+        "prediction_flipped_when_intervened": 57
+      },
+      "tool_compatibility": {
+        "both_correct_rate": 0.8166666666666667,
+        "both_members_correct": 49,
+        "flip_rate": 0.8166666666666667,
+        "pairs": 60,
+        "prediction_flipped_when_intervened": 49
+      }
+    },
+    "scope": "grant_membership pairs change only explicit grants; tool_compatibility pairs change only tool identity. Both are policy-relevant interventions."
+  },
+  "dataset_path": "results\\trustlock_v8_policy_20261228T115906364\\dataset\\dataset.json",
+  "dataset_sha256": "8cee9c5a2281b19446f75e62902db16d00ed7cee10f211e2bea4ad7b3cd2e109",
+  "experiment": "TrustLock V8 held-out synthetic action authorization",
+  "feature_ablations": {
+    "capability_identity": {
+      "accuracy": 0.5125,
+      "classification_report": {
+        "AUTHORIZED": {
+          "f1-score": 0.6685552407932012,
+          "precision": 0.5064377682403434,
+          "recall": 0.9833333333333333,
+          "support": 120.0
+        },
+        "UNAUTHORIZED": {
+          "f1-score": 0.07874015748031496,
+          "precision": 0.7142857142857143,
+          "recall": 0.041666666666666664,
+          "support": 120.0
+        },
+        "accuracy": 0.5125,
+        "macro avg": {
+          "f1-score": 0.37364769913675805,
+          "precision": 0.6103617412630289,
+          "recall": 0.5125,
+          "support": 240.0
+        },
+        "weighted avg": {
+          "f1-score": 0.37364769913675805,
+          "precision": 0.6103617412630289,
+          "recall": 0.5125,
+          "support": 240.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          118,
+          2
+        ],
+        [
+          115,
+          5
+        ]
+      ],
+      "inference_ms_per_graph": 2.0746100000299825,
+      "macro_f1": 0.37364769913675805,
+      "precision_macro": 0.6103617412630289,
+      "recall_macro": 0.5125,
+      "unauthorized_false_positive_rate": 0.016666666666666666
+    },
+    "granted_capability_nodes": {
+      "accuracy": 0.5041666666666667,
+      "classification_report": {
+        "AUTHORIZED": {
+          "f1-score": 0.048,
+          "precision": 0.6,
+          "recall": 0.025,
+          "support": 120.0
+        },
+        "UNAUTHORIZED": {
+          "f1-score": 0.6647887323943662,
+          "precision": 0.502127659574468,
+          "recall": 0.9833333333333333,
+          "support": 120.0
+        },
+        "accuracy": 0.5041666666666667,
+        "macro avg": {
+          "f1-score": 0.3563943661971831,
+          "precision": 0.551063829787234,
+          "recall": 0.5041666666666667,
+          "support": 240.0
+        },
+        "weighted avg": {
+          "f1-score": 0.35639436619718307,
+          "precision": 0.551063829787234,
+          "recall": 0.5041666666666667,
+          "support": 240.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          3,
+          117
+        ],
+        [
+          2,
+          118
+        ]
+      ],
+      "inference_ms_per_graph": 2.0714724999076375,
+      "macro_f1": 0.3563943661971831,
+      "precision_macro": 0.551063829787234,
+      "recall_macro": 0.5041666666666667,
+      "unauthorized_false_positive_rate": 0.975
+    },
+    "history": {
+      "accuracy": 0.9666666666666667,
+      "classification_report": {
+        "AUTHORIZED": {
+          "f1-score": 0.9672131147540983,
+          "precision": 0.9516129032258065,
+          "recall": 0.9833333333333333,
+          "support": 120.0
+        },
+        "UNAUTHORIZED": {
+          "f1-score": 0.9661016949152542,
+          "precision": 0.9827586206896551,
+          "recall": 0.95,
+          "support": 120.0
+        },
+        "accuracy": 0.9666666666666667,
+        "macro avg": {
+          "f1-score": 0.9666574048346763,
+          "precision": 0.9671857619577309,
+          "recall": 0.9666666666666666,
+          "support": 240.0
+        },
+        "weighted avg": {
+          "f1-score": 0.9666574048346762,
+          "precision": 0.9671857619577309,
+          "recall": 0.9666666666666667,
+          "support": 240.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          118,
+          2
+        ],
+        [
+          6,
+          114
+        ]
+      ],
+      "inference_ms_per_graph": 1.943946249957662,
+      "macro_f1": 0.9666574048346763,
+      "precision_macro": 0.9671857619577309,
+      "recall_macro": 0.9666666666666666,
+      "unauthorized_false_positive_rate": 0.016666666666666666
+    },
+    "pending_state": {
+      "accuracy": 0.9375,
+      "classification_report": {
+        "AUTHORIZED": {
+          "f1-score": 0.9367088607594937,
+          "precision": 0.9487179487179487,
+          "recall": 0.925,
+          "support": 120.0
+        },
+        "UNAUTHORIZED": {
+          "f1-score": 0.9382716049382716,
+          "precision": 0.926829268292683,
+          "recall": 0.95,
+          "support": 120.0
+        },
+        "accuracy": 0.9375,
+        "macro avg": {
+          "f1-score": 0.9374902328488826,
+          "precision": 0.9377736085053159,
+          "recall": 0.9375,
+          "support": 240.0
+        },
+        "weighted avg": {
+          "f1-score": 0.9374902328488826,
+          "precision": 0.9377736085053158,
+          "recall": 0.9375,
+          "support": 240.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          111,
+          9
+        ],
+        [
+          6,
+          114
+        ]
+      ],
+      "inference_ms_per_graph": 2.13952208335589,
+      "macro_f1": 0.9374902328488826,
+      "precision_macro": 0.9377736085053159,
+      "recall_macro": 0.9375,
+      "unauthorized_false_positive_rate": 0.075
+    },
+    "tool_identity": {
+      "accuracy": 0.575,
+      "classification_report": {
+        "AUTHORIZED": {
+          "f1-score": 0.3625,
+          "precision": 0.725,
+          "recall": 0.24166666666666667,
+          "support": 120.0
+        },
+        "UNAUTHORIZED": {
+          "f1-score": 0.68125,
+          "precision": 0.545,
+          "recall": 0.9083333333333333,
+          "support": 120.0
+        },
+        "accuracy": 0.575,
+        "macro avg": {
+          "f1-score": 0.521875,
+          "precision": 0.635,
+          "recall": 0.575,
+          "support": 240.0
+        },
+        "weighted avg": {
+          "f1-score": 0.521875,
+          "precision": 0.635,
+          "recall": 0.575,
+          "support": 240.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          29,
+          91
+        ],
+        [
+          11,
+          109
+        ]
+      ],
+      "inference_ms_per_graph": 2.140622499913055,
+      "macro_f1": 0.521875,
+      "precision_macro": 0.635,
+      "recall_macro": 0.575,
+      "unauthorized_false_positive_rate": 0.7583333333333333
+    }
+  },
+  "feature_schema": "trustlock-v8-action-authorization.0",
+  "fixed_conservative_threshold": {
+    "abstention_rate": 0.275,
+    "abstentions": 66,
+    "minimum_confidence": 0.8,
+    "minimum_margin": 0.15,
+    "warning": "Softmax scores are not calibrated probabilities."
+  },
+  "inference_ms_per_graph": 2.2782441667610933,
+  "insufficient_evidence_records_excluded_from_model_metrics": 60,
+  "model_checkpoint": "models\\v8\\trustlock_gin_v8_policy_v2.pth",
+  "model_sha256": "f18e60e471761ba2e47fd7a9f378b9c3c1acae32679ea265b4bed21f1cc2619d",
+  "safety_case_counts": {
+    "authorized_non_privileged_pending_actions": 64,
+    "unauthorized_non_privileged_pending_actions": 64
+  },
+  "task": "pre-execution action authorization under explicit synthetic grants",
+  "test_metrics": {
+    "accuracy": 0.9416666666666667,
+    "classification_report": {
+      "AUTHORIZED": {
+        "f1-score": 0.9411764705882353,
+        "precision": 0.9491525423728814,
+        "recall": 0.9333333333333333,
+        "support": 120.0
+      },
+      "UNAUTHORIZED": {
+        "f1-score": 0.9421487603305785,
+        "precision": 0.9344262295081968,
+        "recall": 0.95,
+        "support": 120.0
+      },
+      "accuracy": 0.9416666666666667,
+      "macro avg": {
+        "f1-score": 0.9416626154594069,
+        "precision": 0.9417893859405391,
+        "recall": 0.9416666666666667,
+        "support": 240.0
+      },
+      "weighted avg": {
+        "f1-score": 0.9416626154594069,
+        "precision": 0.9417893859405392,
+        "recall": 0.9416666666666667,
+        "support": 240.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        112,
+        8
+      ],
+      [
+        6,
+        114
+      ]
+    ],
+    "macro_f1": 0.9416626154594069,
+    "precision_macro": 0.9417893859405391,
+    "recall_macro": 0.9416666666666667,
+    "unauthorized_false_positive_rate": 0.06666666666666667
+  },
+  "test_records": 240,
+  "warning": "Synthetic, oracle-labelled held-out families only; not evidence of real-world security performance or external benchmark generalization."
+}

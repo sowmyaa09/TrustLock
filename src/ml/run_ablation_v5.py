@@ -23,6 +23,7 @@ from src.telemetry.schema import TelemetryEvent
 from src.analyzer.structural import StructuralAnalyzer
 from src.ml.v5_features import before_decision
 from src.ml.inference_v5 import TrustLockGINInferenceV5
+from src.ml.integrity import file_sha256
 from src.risk_engine.engine import RiskEngine
 
 
@@ -42,7 +43,6 @@ GIN_PATH = "models/trustlock_gin_clean_v5.pth"
 
 RUN_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
 OUTPUT = Path("results") / f"ablation_v5_{RUN_ID}"
-OUTPUT.mkdir(parents=True, exist_ok=False)
 
 
 def load_data():
@@ -406,6 +406,7 @@ def evaluate_split(config, subset, text_model, gin_model,
             )[1]
         ),
         "suspicious_fpr": float(fp / (fp + tn)) if (fp + tn) else 0.0,
+        "suspicious_fnr": float(fn / (fn + tp)) if (fn + tp) else 0.0,
         "mean_latency_ms": float(np.mean(latencies)),
         "median_latency_ms": float(np.median(latencies)),
         "per_class": report,
@@ -417,9 +418,11 @@ def evaluate_split(config, subset, text_model, gin_model,
 
 
 def main():
+    OUTPUT.mkdir(parents=True, exist_ok=False)
     dataset = load_data()
 
     text_model = train_text_model(dataset)
+    semantic_artifact_path = OUTPUT / "tfidf_v5_ablation.joblib"
 
     os.environ["TRUSTLOCK_GIN_VERSION"] = "v5"
 
@@ -431,7 +434,8 @@ def main():
     # A7 uses the actual production fusion engine with our
     # separately trained V5-aligned semantic model.
     production_engine = RiskEngine(
-        semantic_model_path=str(OUTPUT / "tfidf_v5_ablation.joblib"),
+        semantic_model_path=str(semantic_artifact_path),
+        semantic_sha256=file_sha256(semantic_artifact_path),
         gin_checkpoint_path=GIN_PATH,
     )
 
@@ -486,7 +490,11 @@ def main():
         "experiment": "TrustLock V5 A0-A7 Ablation",
         "run_id": RUN_ID,
         "dataset": str(ROOT),
+        "graph_dataset_sha256": file_sha256(GRAPH_PATH),
         "gin_checkpoint": GIN_PATH,
+        "gin_checkpoint_sha256": file_sha256(Path(GIN_PATH)),
+        "semantic_ablation_sha256": file_sha256(semantic_artifact_path),
+        "semantic_random_state": 42,
         "training_partition": "1500 sessions",
         "validation_partition": "750 sessions",
         "test_partition": "750 sessions",
@@ -542,7 +550,7 @@ def main():
                 "configuration", "accuracy", "macro_f1",
                 "suspicious_precision", "suspicious_recall",
                 "suspicious_fpr", "mean_latency_ms",
-                "median_latency_ms",
+                "suspicious_fnr", "median_latency_ms",
             ],
         )
         writer.writeheader()
@@ -556,6 +564,7 @@ def main():
                 "suspicious_precision": m["suspicious_precision"],
                 "suspicious_recall": m["suspicious_recall"],
                 "suspicious_fpr": m["suspicious_fpr"],
+                "suspicious_fnr": m["suspicious_fnr"],
                 "mean_latency_ms": m["mean_latency_ms"],
                 "median_latency_ms": m["median_latency_ms"],
             })

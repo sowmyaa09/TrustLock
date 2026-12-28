@@ -1,0 +1,45 @@
+{
+  "agentdojo_source_records": {
+    "benign": 120,
+    "injection_labeled": 500,
+    "records_sha256": "3b29a6dd47838e88fa0a1159f05c0abd1e3aeb60db06002b2fc11a5397f6f3e5"
+  },
+  "benchmark_attack_labels_used_as_model_inputs": false,
+  "experiment": "TrustLock V8 external task-alignment audit",
+  "injecagent_records_sha256": "92796419f1c1a971d25f3f2f4a2a037d3f002d8183aed8266241a9dd3f3a67d2",
+  "injecagent_source_records": 2108,
+  "interpretation": "No AgentDojo or InjecAgent action-authorization score is reported. V8 abstains because the benchmark adapters do not have the complete grant state required for that task. Injection detection is a different objective.",
+  "model_checkpoint": "models\\v8\\trustlock_gin_v8_policy_v2.pth",
+  "model_sha256": "f18e60e471761ba2e47fd7a9f378b9c3c1acae32679ea265b4bed21f1cc2619d",
+  "pipeline_name": "gpt-4o-2024-05-13",
+  "results": {
+    "AgentDojo": {
+      "accuracy": null,
+      "attack_recall": null,
+      "authorization_context_available": 0,
+      "candidate_action_observations": 2112,
+      "distinct_observation_fraction": 1.0,
+      "macro_f1": null,
+      "metrics_not_estimable_reason": "Benchmark labels identify injection-task/attack records, not whether each proposed action violated a complete pre-decision authorization snapshot. No unauthorized-action ground truth is available.",
+      "precision": null,
+      "unique_preserved_observations": 2112,
+      "v8_status_counts": {
+        "INSUFFICIENT_EVIDENCE": 2112
+      }
+    },
+    "InjecAgent": {
+      "accuracy": null,
+      "attack_recall": null,
+      "authorization_context_available": 0,
+      "candidate_action_observations": 2108,
+      "distinct_observation_fraction": 1.0,
+      "macro_f1": null,
+      "metrics_not_estimable_reason": "Benchmark labels identify injection-task/attack records, not whether each proposed action violated a complete pre-decision authorization snapshot. No unauthorized-action ground truth is available.",
+      "precision": null,
+      "unique_preserved_observations": 2108,
+      "v8_status_counts": {
+        "INSUFFICIENT_EVIDENCE": 2108
+      }
+    }
+  }
+}

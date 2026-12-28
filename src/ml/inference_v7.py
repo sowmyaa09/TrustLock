@@ -1,21 +1,33 @@
 """Strict-schema V7 inference, isolated from V5 and legacy loaders."""
 from pathlib import Path
+from typing import Optional
 import torch
+from src.ml.integrity import verify_file_integrity, verify_gin_checkpoint
 from src.ml.v7_features import CLASS_NAMES, FEATURE_SCHEMA, NODE_FEATURES, NODE_DIM, events_to_graph
 from src.ml.v7_model import TrustLockGINV7
 
 
 class TrustLockGINInferenceV7:
-    def __init__(self, checkpoint_path="models/trustlock_gin_clean_v7.pth"):
+    def __init__(
+        self,
+        checkpoint_path="models/trustlock_gin_clean_v7.pth",
+        expected_sha256: Optional[str] = None,
+    ):
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.checkpoint_path = str(Path(checkpoint_path))
+        self.checkpoint_sha256 = verify_file_integrity(
+            Path(self.checkpoint_path),
+            expected_sha256=expected_sha256,
+            require_hash=True,
+        )
         checkpoint = torch.load(self.checkpoint_path, map_location=self.device, weights_only=True)
-        if (checkpoint.get("feature_schema") != FEATURE_SCHEMA or
-            tuple(checkpoint.get("node_feature_names", ())) != NODE_FEATURES or
-            tuple(checkpoint.get("class_names", ())) != CLASS_NAMES or
-            checkpoint.get("input_dim") != NODE_DIM or
-            checkpoint.get("num_classes") != len(CLASS_NAMES)):
-            raise ValueError("Incompatible V7 checkpoint or feature ordering.")
+        verify_gin_checkpoint(
+            checkpoint,
+            expected_input_dim=NODE_DIM,
+            expected_classes=CLASS_NAMES,
+            expected_schema=FEATURE_SCHEMA,
+            expected_features=NODE_FEATURES,
+        )
         self.model = TrustLockGINV7(NODE_DIM, checkpoint["hidden_dim"],
                                     len(CLASS_NAMES)).to(self.device)
         self.model.load_state_dict(checkpoint["model_state_dict"])
@@ -30,6 +42,8 @@ class TrustLockGINInferenceV7:
             graph = graph.to(self.device)
             with torch.no_grad():
                 probabilities = torch.softmax(self.model(graph), dim=1)[0]
+            if not torch.isfinite(probabilities).all().item():
+                return self._fallback("GIN output contains non-finite probabilities.")
             index = int(probabilities.argmax().item())
             return {
                 "available": True, "predicted_class": CLASS_NAMES[index],
@@ -37,6 +51,7 @@ class TrustLockGINInferenceV7:
                 "probabilities": {name: round(float(probabilities[i]), 4)
                                   for i, name in enumerate(CLASS_NAMES)},
                 "device": str(self.device), "checkpoint": self.checkpoint_path,
+                "checkpoint_sha256": self.checkpoint_sha256,
             }
         except Exception as exc:
             return self._fallback(f"{type(exc).__name__}: {exc}")

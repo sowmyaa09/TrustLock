@@ -9,7 +9,12 @@ from typing import List, Dict, Any, Optional
 
 import networkx as nx
 
-from src.telemetry.schema import TelemetryEvent, OperationType, OutcomeType
+from src.telemetry.schema import (
+    TelemetryEvent,
+    OperationType,
+    OutcomeType,
+    validate_telemetry_event,
+)
 
 
 class M2MGraphBuilder:
@@ -76,8 +81,29 @@ class M2MGraphBuilder:
 
         G = nx.DiGraph()
 
-        if session_id:
-            G.graph["session_id"] = session_id
+        if session_id is not None and (
+            not isinstance(session_id, str) or not session_id.strip()
+        ):
+            raise ValueError("session_id must be a non-empty, non-whitespace string.")
+
+        if not isinstance(events, (list, tuple)):
+            raise TypeError("events must be a list or tuple of TelemetryEvent values.")
+
+        observed_session_id = session_id
+        for index, event in enumerate(events):
+            try:
+                validate_telemetry_event(event)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Invalid telemetry event at index {index}: {exc}") from exc
+            if observed_session_id is None:
+                observed_session_id = event.session_id
+            elif event.session_id != observed_session_id:
+                raise ValueError(
+                    f"Mixed session IDs in graph input at event index {index}."
+                )
+
+        if observed_session_id is not None:
+            G.graph["session_id"] = observed_session_id
 
         if scenario_label:
             G.graph["scenario_label"] = scenario_label

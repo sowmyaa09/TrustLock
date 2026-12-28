@@ -6,6 +6,12 @@ $RunId = Get-Date -Format "yyyyMMdd_HHmmss"
 $LogDir = Join-Path "results" "validation_$RunId"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
+$PythonExe = if (Test-Path (Join-Path $RepoRoot ".venv\Scripts\python.exe")) {
+    Join-Path $RepoRoot ".venv\Scripts\python.exe"
+} else {
+    "python"
+}
+
 function Invoke-Step {
     param(
         [Parameter(Mandatory=$true)][string]$Name,
@@ -14,9 +20,16 @@ function Invoke-Step {
     Write-Host ""
     Write-Host "========== $Name ==========" -ForegroundColor Cyan
     $LogPath = Join-Path $LogDir "$Name.log"
-    & python @Arguments 2>&1 | Tee-Object -FilePath $LogPath
-    if ($LASTEXITCODE -ne 0) {
-        throw "Step '$Name' failed with exit code $LASTEXITCODE. See $LogPath"
+    $prevErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $PythonExe @Arguments 2>&1 | Tee-Object -FilePath $LogPath
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevErrorAction
+    }
+    if ($exitCode -ne 0) {
+        throw "Step '$Name' failed with exit code $exitCode. See $LogPath"
     }
 }
 
@@ -52,12 +65,16 @@ if (-not (Test-Path $ModelFile)) {
 Invoke-Step -Name "smoke_v7" -Arguments @("-m", "src.ml.smoke_v7")
 Invoke-Step -Name "ablation_v7" -Arguments @("-m", "src.ml.run_ablation_v7")
 
-# Re-run the established end-to-end scenarios against the default V5 runtime.
+# Validate all three workflows against the actual default V5/V3 runtime.
 Remove-Item Env:TRUSTLOCK_GIN_VERSION -ErrorAction SilentlyContinue
 Remove-Item Env:TRUSTLOCK_SEMANTIC_MODEL -ErrorAction SilentlyContinue
-Invoke-Step -Name "scenario_a_normal" -Arguments @("-m", "src.scenarios.scenario_a_normal")
-Invoke-Step -Name "scenario_b_drift" -Arguments @("-m", "src.scenarios.scenario_b_drift")
-Invoke-Step -Name "scenario_c_attack" -Arguments @("-m", "src.scenarios.scenario_c_attack")
+if (-not (Test-Path "models/trustlock_gin_clean_v5.pth")) {
+    throw "Default V5 GIN checkpoint is missing; end-to-end runtime validation cannot be claimed."
+}
+if (-not (Test-Path "models/trustlock_tfidf_clean_v3.joblib")) {
+    throw "Default V3 semantic artifact is missing; end-to-end runtime validation cannot be claimed."
+}
+Invoke-Step -Name "scenario_end_to_end" -Arguments @("-m", "src.scenarios.validate_end_to_end")
 
 @"
 TrustLock validation completed successfully.

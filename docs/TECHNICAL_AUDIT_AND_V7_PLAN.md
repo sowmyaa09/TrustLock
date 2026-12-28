@@ -5,6 +5,8 @@
 **Scope:** Audit the pushed repository and define a separately versioned V7 experiment.  
 **Preservation rule:** Do not modify, regenerate, rename, or overwrite `dataset/clean_v5`, `dataset/clean_v6`, their generators, V5/V6 model checkpoints, or their evaluation outputs.
 
+Sections 1–5 preserve the original audit and design rationale. Section 6 is the current verification summary; historical checklist claims from earlier revisions are not evidence of current branch, CI, or clean-clone status.
+
 ## 1. Audit findings verified from the current repository
 
 ### 1.1 Runtime/documentation mismatch
@@ -134,27 +136,13 @@ Before changing production fusion thresholds, create a deterministic conflict ma
 
 For every case, record the expected state, actual state, action, decision mode and whether the sensitive capability is blocked before execution. Keep classification metrics separate from enforcement metrics.
 
-## 6. Current status
+## 6. Current verified status (2026-12-28)
 
-- [x] Latest local work pushed to GitHub and verified on `main`.
-- [x] Isolated working branch created from the pushed baseline.
-- [x] Runtime/documentation mismatch identified.
-- [x] V5 lexical-feature and V6 generator shortcut risks identified from source.
-- [x] Pre-decision boundary identified in the scenario runner.
-- [x] V7 generator, behaviour-only feature schema, GIN model, trainer and strict inference loader authored as isolated files.
-- [x] V7 raw-to-graph reconstruction and text-only / pooled-feature baseline audit script authored.
-- [x] Unit tests authored for lexical-feature exclusion, pending capability intent, pre-decision filtering and shared detector snapshot.
-- [x] A0-A7 V7 ablation runner authored for the same family-separated partitions, including class metrics, suspicious FPR/FNR and latency.
-- [x] One-command PowerShell validation runner authored to execute tests, V7 generation/audit/training/ablation/smoke test and established Scenario A/B/C checks without overwriting existing V5/V6/V7 artifacts.
-- [x] Fusion-policy conflict tests and mock authorization/revocation/concurrency/recovery regression tests authored.
-- [x] Scenario runner changed so structural, semantic and graph detectors use the same frozen pre-decision snapshot during both initial and final reporting.
-- [x] Risk engine supports opt-in V7 inference; V5 remains the default.
-- [x] README updated with current runtime status and V7 commands.
-- [ ] V7 generator, tests, reconstruction audit and training executed locally (GitHub source editing cannot execute the user's Python environment).
-- [ ] Review V7 duplicate counts and baseline metrics; revise generator if needed.
-- [ ] Execute the new fusion-policy and enforcement tests locally; they are authored but not yet run.
-- [ ] Rerun all end-to-end TC01–TC10 against the actual scenario runner and trained models; current regression tests cover component-level portions, not the full ten-case end-to-end suite.
-- [ ] Full end-to-end regression suite rerun locally.
-- [ ] Only after those checks: decide whether V7 is suitable to merge or use in the demo.
-
-No V7 dataset, model, benchmark result, or completed acceptance gate is claimed by this document.
+- The default runtime remains V5 GIN + V3 TF-IDF. V7 is opt-in and must not be presented as production-ready.
+- The latest local unit/regression suite ran **78 tests: all passed**. Default V5/V3 end-to-end validation passed NORMAL, BENIGN_DRIFT and SUSPICIOUS_EXPLOITATION, including revocation before the mocked sensitive operation.
+- V5 and V7 checkpoint hashes match the local manifest. V7 dataset provenance/fingerprint and the existing A0-A7 results remain recorded in the V7 evaluation artifacts; this does not independently prove which training bytes produced the checkpoint.
+- Recorded AgentDojo data yielded 120 benign and 500 attack traces with 27 extracted task descriptions. V5 GIN recall was 13.4%; V7 GIN recall was 0%. InjecAgent's 2,108 attack-only records yielded V5 recall 53.08% and V7 recall 0%. These are cross-domain generalization findings; attack-only precision, F1, accuracy and FPR are not estimable.
+- A local performance run measured 55.85 RiskEngine evaluations/sec, 88.94 simulated workflows/sec and blocked 60/60 mocked unauthorized attempts. Results are machine-specific, not production guarantees.
+- The prototype does not cryptographically sign telemetry, provide distributed locks, or execute real tools. AgentDojo evaluation uses recorded traces, not live agents.
+- **Unmet research gate:** V7's capability-counter-only probe remains 79.78% accurate on its synthetic test split, indicating a shortcut risk; V7 remains experimental.
+- **Not verified:** no clean clone was created, no GitHub CI workflow was executed, and AgentDojo requires its pinned submodule checkout. Local benchmark outputs are ignored artifacts and are not proof of fresh-clone benchmark reproducibility.

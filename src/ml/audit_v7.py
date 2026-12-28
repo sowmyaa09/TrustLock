@@ -121,6 +121,22 @@ def main():
     feature_model.fit(np.stack([x_by_id[sid] for sid in train_ids]), y_train)
     feature_pred = feature_model.predict(np.stack([x_by_id[sid] for sid in test_ids]))
 
+    # Capability-counter-only shortcut probe (diagnostic): tests whether
+    # capability request counters alone separate classes on the test set.
+    cap_indices = [
+        NODE_FEATURES.index("log_capability_requests"),
+        NODE_FEATURES.index("log_denied_requests"),
+        NODE_FEATURES.index("log_high_risk_requests"),
+        NODE_FEATURES.index("log_unique_capabilities"),
+    ]
+    def cap_pooled(r):
+        x = np.asarray(r["x"], dtype=np.float32)[:, cap_indices]
+        return np.concatenate([x.max(axis=0), x.sum(axis=0)])
+    cap_by_id = {r["session_id"]: cap_pooled(r) for r in records}
+    cap_model = LogisticRegression(max_iter=2000, class_weight="balanced", random_state=42)
+    cap_model.fit(np.stack([cap_by_id[sid] for sid in train_ids]), y_train)
+    cap_pred = cap_model.predict(np.stack([cap_by_id[sid] for sid in test_ids]))
+
     def report(y, pred):
         return {
             "accuracy": float(accuracy_score(y, pred)),
@@ -145,8 +161,11 @@ def main():
     )
     if cross_partition_duplicate_groups:
         raise ValueError(f"{cross_partition_duplicate_groups} graph fingerprints cross split or class.")
+    graph_digest = hashlib.sha256(graph_path.read_bytes()).hexdigest()
     result = {
-        "dataset": str(root), "feature_schema": FEATURE_SCHEMA,
+        "dataset": str(root),
+        "graph_dataset_sha256": graph_digest,
+        "feature_schema": FEATURE_SCHEMA,
         "node_feature_names": list(NODE_FEATURES),
         "sessions": len(records), "raw_sessions_reconstructed": reconstructed,
         "class_counts_by_split": {s: dict(class_counts[s]) for s in splits},
@@ -155,6 +174,7 @@ def main():
         "cross_partition_duplicate_groups": cross_partition_duplicate_groups,
         "text_only_baseline": report(y_test, text_pred),
         "pooled_graph_feature_baseline": report(y_test, feature_pred),
+        "capability_counter_only_shortcut_probe": report(y_test, cap_pred),
         "warning": "Synthetic held-out workflow families only. Baselines are diagnostics, not real-world security estimates."
     }
     output = Path(args.output)

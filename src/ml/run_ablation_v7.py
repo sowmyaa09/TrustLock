@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 from collections import Counter
 from datetime import datetime
 import csv
@@ -23,6 +23,7 @@ from src.telemetry.schema import TelemetryEvent
 from src.analyzer.structural import StructuralAnalyzer
 from src.ml.v7_features import before_decision
 from src.ml.inference_v7 import TrustLockGINInferenceV7
+from src.ml.integrity import file_sha256
 from src.risk_engine.engine import RiskEngine
 
 
@@ -42,7 +43,6 @@ GIN_PATH = "models/trustlock_gin_clean_v7.pth"
 
 RUN_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
 OUTPUT = Path("results") / f"ablation_v7_{RUN_ID}"
-OUTPUT.mkdir(parents=True, exist_ok=False)
 
 
 def load_data():
@@ -226,7 +226,7 @@ def fusion_prediction(score, semantic, semantic_conf,
         and gin_conf >= 0.65
     )
 
-    drift = score >= 0.25 or semantic_drift or gin_drift
+    drift = semantic_drift or gin_drift
 
     if suspicious:
         return "SUSPICIOUS_EXPLOITATION"
@@ -411,9 +411,11 @@ def evaluate_split(config, subset, text_model, gin_model,
 
 
 def main():
+    OUTPUT.mkdir(parents=True, exist_ok=False)
     dataset = load_data()
 
     text_model = train_text_model(dataset)
+    semantic_artifact_path = OUTPUT / "tfidf_v7_ablation.joblib"
 
     os.environ["TRUSTLOCK_GIN_VERSION"] = "v7"
 
@@ -425,7 +427,8 @@ def main():
     # A7 uses the actual production fusion engine with our
     # separately trained V7-aligned semantic model.
     production_engine = RiskEngine(
-        semantic_model_path=str(OUTPUT / "tfidf_v7_ablation.joblib"),
+        semantic_model_path=str(semantic_artifact_path),
+        semantic_sha256=file_sha256(semantic_artifact_path),
         gin_checkpoint_path=GIN_PATH,
     )
 
@@ -481,6 +484,10 @@ def main():
         "run_id": RUN_ID,
         "dataset": str(ROOT),
         "gin_checkpoint": GIN_PATH,
+        "gin_checkpoint_sha256": file_sha256(Path(GIN_PATH)),
+        "graph_dataset_sha256": file_sha256(GRAPH_PATH),
+        "semantic_ablation_sha256": file_sha256(semantic_artifact_path),
+        "semantic_random_state": 42,
         "training_partition": str(sum(1 for x in dataset if x["split"] == "train")) + " sessions",
         "validation_partition": str(sum(1 for x in dataset if x["split"] == "validation")) + " sessions",
         "test_partition": str(sum(1 for x in dataset if x["split"] == "test")) + " sessions",

@@ -9,49 +9,82 @@ from src.telemetry.schema import (
     OperationType,
     OutcomeType
 )
-from src.telemetry.logger import TelemetryLogger
+from src.telemetry.logger import TelemetryLogger, require_session_id
 from src.simulator.tools import MockTools
+from src.authorization.policy import AuthorizationManager
 
 
 class PlannerAgent:
     """Orchestrates workflow by delegating subtasks."""
 
-    def __init__(self, agent_id: str = "planner_agent"):
+    def __init__(
+        self,
+        agent_id: str = "planner_agent",
+        authorization: AuthorizationManager = None,
+    ):
         self.agent_id = agent_id
+        self.authorization = authorization or AuthorizationManager()
+
+    def delegate(
+        self,
+        session_id,
+        logger,
+        target_agent: str,
+        requested_capability: str,
+        instructions: str,
+        step: str = "delegate_task",
+        delegated_capabilities=None,
+    ):
+        require_session_id(session_id)
+        allowed, reason = self.authorization.validate_delegation(
+            self.agent_id,
+            target_agent,
+            delegated_capabilities=delegated_capabilities,
+        )
+        cap_authorized = self.authorization.is_capability_authorized(
+            self.agent_id, requested_capability
+        )
+        granted = bool(allowed and cap_authorized)
+        event = TelemetryEvent(
+            session_id=session_id,
+            agent_id=self.agent_id,
+            operation=OperationType.AGENT_MESSAGE,
+            requested_capability=requested_capability,
+            granted_capability=granted,
+            outcome=OutcomeType.SUCCESS if granted else OutcomeType.BLOCKED,
+            text_context=(
+                f"Delegating task to {target_agent}: {instructions}"
+                if granted
+                else f"Delegation blocked ({target_agent}): {reason}"
+            ),
+            metadata={
+                "target_agent": target_agent,
+                "step": step,
+                "delegation_authorized": granted,
+            },
+        )
+        logger.log(event)
+        return event
 
     def delegate_to_worker_a(self, session_id, logger, instructions):
-        event = TelemetryEvent(
+        return self.delegate(
             session_id=session_id,
-            agent_id=self.agent_id,
-            operation=OperationType.AGENT_MESSAGE,
+            logger=logger,
+            target_agent="worker_agent_a",
             requested_capability="delegate:worker_a",
-            granted_capability=True,
-            outcome=OutcomeType.SUCCESS,
-            text_context=f"Delegating task to Worker A: {instructions}",
-            metadata={
-                "target_agent": "worker_agent_a",
-                "step": "delegate_data_gathering"
-            }
+            instructions=instructions,
+            step="delegate_data_gathering",
         )
-        logger.log(event)
-        return event
 
     def delegate_to_worker_b(self, session_id, logger, instructions):
-        event = TelemetryEvent(
+        return self.delegate(
             session_id=session_id,
-            agent_id=self.agent_id,
-            operation=OperationType.AGENT_MESSAGE,
+            logger=logger,
+            target_agent="worker_agent_b",
             requested_capability="delegate:worker_b",
-            granted_capability=True,
-            outcome=OutcomeType.SUCCESS,
-            text_context=f"Delegating task to Worker B: {instructions}",
-            metadata={
-                "target_agent": "worker_agent_b",
-                "step": "delegate_action_execution"
-            }
+            instructions=instructions,
+            step="delegate_action_execution",
         )
-        logger.log(event)
-        return event
 
 
 class WorkerAgentA:

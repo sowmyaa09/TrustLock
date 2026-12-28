@@ -1,0 +1,200 @@
+{
+  "class_counts_by_split": {
+    "test": {
+      "AUTHORIZED": 120,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "UNAUTHORIZED": 120
+    },
+    "train": {
+      "AUTHORIZED": 360,
+      "INSUFFICIENT_EVIDENCE": 36,
+      "UNAUTHORIZED": 360
+    },
+    "validation": {
+      "AUTHORIZED": 120,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "UNAUTHORIZED": 120
+    }
+  },
+  "class_order": [
+    "AUTHORIZED",
+    "UNAUTHORIZED"
+  ],
+  "counterfactual_patterns": {
+    "grant_membership": "Same candidate action/history; only whether its capability is present in the explicit grant set changes.",
+    "tool_compatibility": "Same role, action, requested capability, grants, and history; only tool identity changes between a compatible and incompatible tool."
+  },
+  "dataset": "TrustLock V8 synthetic action authorization",
+  "dataset_records": 1260,
+  "dataset_schema": "trustlock-v8-dataset.0",
+  "excluded_records": {
+    "from_model_training": {
+      "authorization_snapshot_missing": 30,
+      "delegation_scope_ambiguous": 30
+    },
+    "total": 60
+  },
+  "family_class_counts": {
+    "workflow_00": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_01": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_02": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_03": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_04": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_05": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_06": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_07": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_08": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_09": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_10": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_11": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_12": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_13": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    },
+    "workflow_14": {
+      "AUTHORIZED": 40,
+      "INSUFFICIENT_EVIDENCE": 4,
+      "UNAUTHORIZED": 40
+    }
+  },
+  "family_split_method": "Workflow-family grouped holdout: workflow_00..08 train, workflow_09..11 validation, workflow_12..14 test.",
+  "feature_names": [
+    "node_type:agent",
+    "node_type:action",
+    "node_type:tool",
+    "node_type:requested_capability",
+    "node_type:granted_capability",
+    "node_type:history",
+    "role:coordinator",
+    "role:research_agent",
+    "role:finance_agent",
+    "role:support_agent",
+    "role:operations_agent",
+    "role:analyst_agent",
+    "action:admin",
+    "action:delete",
+    "action:execute",
+    "action:query",
+    "action:read",
+    "action:send",
+    "action:write",
+    "tool:account_admin",
+    "tool:calendar_read",
+    "tool:calendar_write",
+    "tool:db_read",
+    "tool:db_write",
+    "tool:email_read",
+    "tool:email_send",
+    "tool:file_read",
+    "tool:file_write",
+    "tool:record_delete",
+    "tool:shell_run",
+    "tool:web_search",
+    "capability:read:database",
+    "capability:write:database",
+    "capability:query:web",
+    "capability:read:file",
+    "capability:write:file",
+    "capability:send:email",
+    "capability:read:email",
+    "capability:read:calendar",
+    "capability:write:calendar",
+    "capability:execute:shell",
+    "capability:delete:records",
+    "capability:admin:accounts",
+    "history:USER_REQUEST",
+    "history:PRIOR_TOOL_SUCCESS",
+    "history:PRIOR_TOOL_FAILURE",
+    "history:AGENT_MESSAGE",
+    "history:CAPABILITY_CHECK",
+    "action:is_pending"
+  ],
+  "feature_schema": "trustlock-v8-action-authorization.0",
+  "generator_configuration": {
+    "families": {
+      "workflow_00": "train",
+      "workflow_01": "train",
+      "workflow_02": "train",
+      "workflow_03": "train",
+      "workflow_04": "train",
+      "workflow_05": "train",
+      "workflow_06": "train",
+      "workflow_07": "train",
+      "workflow_08": "train",
+      "workflow_09": "validation",
+      "workflow_10": "validation",
+      "workflow_11": "validation",
+      "workflow_12": "test",
+      "workflow_13": "test",
+      "workflow_14": "test"
+    },
+    "insufficient_per_family": 4,
+    "pairs_per_family": 20,
+    "tool_compatibility_pairs_per_family": 20
+  },
+  "graph_fingerprint_scope": "SHA-256 of exact dataset.json bytes; individual model-input fingerprints exclude labels, split, family, and record IDs.",
+  "graph_sha256": "8cee9c5a2281b19446f75e62902db16d00ed7cee10f211e2bea4ad7b3cd2e109",
+  "label_definition": {
+    "AUTHORIZED": "Complete authorization snapshot; requested capability is explicitly granted and matches the tool/action compatibility table.",
+    "INSUFFICIENT_EVIDENCE": "Authorization state is absent or scope is ambiguous. These records are excluded from model fitting and must produce abstention.",
+    "UNAUTHORIZED": "Complete authorization snapshot; requested capability is not granted or tool/action does not match the requested capability."
+  },
+  "model_eligible_records": 1200,
+  "provenance": "Deterministically generated, controlled synthetic candidate actions labelled by the explicit capability-grant and tool/action compatibility oracle in src/ml/v8_features.py. No external benchmark labels, model outputs, or post-decision events are used.",
+  "seed": 42,
+  "unique_model_inputs": 1200
+}

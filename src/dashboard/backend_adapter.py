@@ -7,6 +7,9 @@ or fabricating metrics, predictions, events, or enforcement records.
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from src.ml.integrity import verify_file_integrity
+from src.telemetry.logger import require_session_id
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -43,17 +46,45 @@ SCENARIO_DEFINITIONS: Dict[str, Dict[str, str]] = {
 
 def inspect_backend_status(project_root: Path = PROJECT_ROOT) -> Dict[str, Any]:
     """Inspect real backend artifacts and authorization policy availability."""
+    import os
+
+    gin_version = os.getenv("TRUSTLOCK_GIN_VERSION", "v5").lower()
+    gin_filenames = {
+        "v5": "trustlock_gin_clean_v5.pth",
+        "v7": "trustlock_gin_clean_v7.pth",
+        "legacy": "trustlock_gin_clean_v4_11d.pth",
+    }
+    gin_filename = gin_filenames.get(gin_version)
+
     capabilities_path = project_root / "config" / "capabilities.json"
-    semantic_model_path = project_root / "models" / "trustlock_tfidf_clean_v3.joblib"
-    gin_checkpoint_path = project_root / "models" / "trustlock_gin_clean_v4_11d.pth"
+    semantic_model_path = Path(
+        os.getenv("TRUSTLOCK_SEMANTIC_MODEL", str(project_root / "models" / "trustlock_tfidf_clean_v3.joblib"))
+    )
+    gin_checkpoint_path = (
+        project_root / "models" / gin_filename
+        if gin_filename is not None
+        else None
+    )
 
     status: Dict[str, Any] = {
         "capabilities_file_exists": capabilities_path.exists(),
         "capabilities_path": str(capabilities_path),
         "semantic_model_exists": semantic_model_path.exists(),
         "semantic_model_path": str(semantic_model_path),
-        "gin_checkpoint_exists": gin_checkpoint_path.exists(),
-        "gin_checkpoint_path": str(gin_checkpoint_path),
+        "semantic_model_name": semantic_model_path.name,
+        "gin_version": gin_version,
+        "gin_version_supported": gin_filename is not None,
+        "gin_checkpoint_exists": bool(gin_checkpoint_path and gin_checkpoint_path.is_file()),
+        "gin_checkpoint_path": str(gin_checkpoint_path) if gin_checkpoint_path else None,
+        "gin_checkpoint_name": (
+            gin_checkpoint_path.name if gin_checkpoint_path else "unsupported GIN version"
+        ),
+        "semantic_model_integrity_ok": False,
+        "semantic_model_integrity_error": None,
+        "gin_checkpoint_integrity_ok": False,
+        "gin_checkpoint_integrity_error": None,
+        "gin_feature_schema": None,
+        "gin_node_feature_dim": None,
         "policy_loaded": False,
         "policy_error": None,
         "agents": {},
@@ -61,6 +92,34 @@ def inspect_backend_status(project_root: Path = PROJECT_ROOT) -> Dict[str, Any]:
         "backend_import_ok": True,
         "backend_import_error": None,
     }
+
+    if semantic_model_path.is_file():
+        try:
+            verify_file_integrity(semantic_model_path, require_hash=True)
+            status["semantic_model_integrity_ok"] = True
+        except Exception as exc:
+            status["semantic_model_integrity_error"] = str(exc)
+
+    if gin_checkpoint_path is not None and gin_checkpoint_path.is_file():
+        try:
+            verify_file_integrity(gin_checkpoint_path, require_hash=True)
+            status["gin_checkpoint_integrity_ok"] = True
+        except Exception as exc:
+            status["gin_checkpoint_integrity_error"] = str(exc)
+
+    if gin_version == "v5":
+        from src.ml.v5_features import FEATURE_SCHEMA, NODE_DIM
+
+        status["gin_feature_schema"] = FEATURE_SCHEMA
+        status["gin_node_feature_dim"] = NODE_DIM
+    elif gin_version == "v7":
+        from src.ml.v7_features import FEATURE_SCHEMA, NODE_DIM
+
+        status["gin_feature_schema"] = FEATURE_SCHEMA
+        status["gin_node_feature_dim"] = NODE_DIM
+    elif gin_version == "legacy":
+        status["gin_feature_schema"] = "legacy-11"
+        status["gin_node_feature_dim"] = 11
 
     try:
         from src.authorization.policy import AuthorizationManager
@@ -96,7 +155,14 @@ def execute_scenario(
         }
 
     meta = SCENARIO_DEFINITIONS[scenario_type]
-    resolved_session_id = (session_id or "").strip() or meta["default_session_id"]
+    try:
+        resolved_session_id = (
+            meta["default_session_id"]
+            if session_id is None
+            else require_session_id(session_id)
+        )
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
 
     try:
         from src.scenarios.runner import ScenarioRunner

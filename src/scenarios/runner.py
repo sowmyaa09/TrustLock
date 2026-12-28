@@ -8,7 +8,7 @@ from src.telemetry.schema import (
     OperationType,
     OutcomeType
 )
-from src.telemetry.logger import TelemetryLogger
+from src.telemetry.logger import TelemetryLogger, require_session_id
 from src.simulator.tools import MockTools
 from src.simulator.agents import (
     PlannerAgent,
@@ -28,8 +28,10 @@ class ScenarioRunner:
         scenario_name: str,
         scenario_type: str,
         variation_index: int = 0,
-        verbose: bool = True
+        verbose: bool = True,
+        v8_advisory_adapter=None,
     ):
+        require_session_id(scenario_id)
         self.scenario_id = scenario_id
         self.scenario_name = scenario_name
         self.scenario_type = scenario_type
@@ -37,7 +39,10 @@ class ScenarioRunner:
         self.verbose = verbose
 
         self.logger = TelemetryLogger()
-        self.tools = MockTools(self.logger)
+        self.tools = MockTools(
+            self.logger,
+            v8_advisory_adapter=v8_advisory_adapter,
+        )
 
         self.planner = PlannerAgent()
         self.worker_a = WorkerAgentA()

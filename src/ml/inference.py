@@ -1,12 +1,13 @@
-
-"""Live GIN inference for TrustLock."""
+"""Live legacy GIN inference for TrustLock."""
 
 from pathlib import Path
+from typing import Optional
 
 import torch
 from torch_geometric.data import Data
 
 from src.ml.gin_model import TrustLockGIN
+from src.ml.integrity import verify_file_integrity, verify_gin_checkpoint
 from src.graph.builder import M2MGraphBuilder
 from src.graph.exporter import GraphExporter
 
@@ -22,18 +23,17 @@ class TrustLockGINInference:
 
     def __init__(
         self,
-        checkpoint_path="models/trustlock_gin_clean_v4_11d.pth"
+        checkpoint_path="models/trustlock_gin_clean_v4_11d.pth",
+        expected_sha256: Optional[str] = None,
     ):
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() else "cpu"
         )
 
         checkpoint_file = Path(checkpoint_path)
-
-        if not checkpoint_file.exists():
-            raise FileNotFoundError(
-                f"GIN checkpoint not found: {checkpoint_file}"
-            )
+        self.checkpoint_sha256 = verify_file_integrity(
+            checkpoint_file, expected_sha256=expected_sha256, require_hash=True
+        )
 
         checkpoint = torch.load(
             checkpoint_file,
@@ -41,32 +41,11 @@ class TrustLockGINInference:
             weights_only=True
         )
 
-        required_keys = [
-            "model_state_dict",
-            "input_dim",
-            "hidden_dim",
-            "num_classes",
-        ]
-
-        missing_keys = [
-            key for key in required_keys
-            if key not in checkpoint
-        ]
-
-        if missing_keys:
-            raise ValueError(
-                f"Invalid GIN checkpoint. Missing keys: {missing_keys}"
-            )
-
-        if checkpoint["input_dim"] != 11:
-            raise ValueError(
-                f"Expected 11 input features, got {checkpoint['input_dim']}"
-            )
-
-        if checkpoint["num_classes"] != len(CLASS_NAMES):
-            raise ValueError(
-                "Checkpoint class count does not match TrustLock classes."
-            )
+        verify_gin_checkpoint(
+            checkpoint,
+            expected_input_dim=11,
+            expected_classes=CLASS_NAMES,
+        )
 
         self.input_dim = 11
 
@@ -94,9 +73,9 @@ class TrustLockGINInference:
 
         try:
             graph = self.graph_builder.build_graph(
-            events,
-             pre_decision_only=True
-        )
+                events,
+                pre_decision_only=True
+            )
 
             if graph.number_of_nodes() < 2:
                 return self._fallback(
@@ -144,6 +123,9 @@ class TrustLockGINInference:
                 logits = self.model(data)
                 probabilities = torch.softmax(logits, dim=1)[0]
 
+            if not torch.isfinite(probabilities).all().item():
+                return self._fallback("GIN output contains non-finite probabilities.")
+
             predicted_index = int(
                 probabilities.argmax().item()
             )
@@ -161,6 +143,7 @@ class TrustLockGINInference:
                 },
                 "device": str(self.device),
                 "checkpoint": self.checkpoint_path,
+                "checkpoint_sha256": self.checkpoint_sha256,
             }
 
         except Exception as error:
