@@ -121,7 +121,7 @@ def main():
     feature_model.fit(np.stack([x_by_id[sid] for sid in train_ids]), y_train)
     feature_pred = feature_model.predict(np.stack([x_by_id[sid] for sid in test_ids]))
 
-    # Capability-counter-only shortcut probe (diagnostic): tests whether
+    # Diagnostic capability-counter-only shortcut probe: tests whether
     # capability request counters alone separate classes on the test set.
     cap_indices = [
         NODE_FEATURES.index("log_capability_requests"),
@@ -136,6 +136,22 @@ def main():
     cap_model = LogisticRegression(max_iter=2000, class_weight="balanced", random_state=42)
     cap_model.fit(np.stack([cap_by_id[sid] for sid in train_ids]), y_train)
     cap_pred = cap_model.predict(np.stack([cap_by_id[sid] for sid in test_ids]))
+
+    capability_profile = defaultdict(lambda: {
+        "sessions": 0,
+        "sessions_with_denied_request": 0,
+        "sessions_with_high_risk_request": 0,
+    })
+    for r in records:
+        profile = capability_profile[r["scenario_label"]]
+        profile["sessions"] += 1
+        x = np.asarray(r["x"], dtype=np.float32)
+        profile["sessions_with_denied_request"] += int(
+            x[:, NODE_FEATURES.index("log_denied_requests")].sum() > 0
+        )
+        profile["sessions_with_high_risk_request"] += int(
+            x[:, NODE_FEATURES.index("log_high_risk_requests")].sum() > 0
+        )
 
     def report(y, pred):
         return {
@@ -175,6 +191,12 @@ def main():
         "text_only_baseline": report(y_test, text_pred),
         "pooled_graph_feature_baseline": report(y_test, feature_pred),
         "capability_counter_only_shortcut_probe": report(y_test, cap_pred),
+        "capability_counter_profile_by_class": {k: dict(v) for k, v in capability_profile.items()},
+        "shortcut_review": (
+            "REVIEW_REQUIRED: capability counters alone are highly predictive"
+            if accuracy_score(y_test, cap_pred) >= 0.80
+            else "No high-accuracy capability-counter-only shortcut detected at the 0.80 diagnostic threshold."
+        ),
         "warning": "Synthetic held-out workflow families only. Baselines are diagnostics, not real-world security estimates."
     }
     output = Path(args.output)

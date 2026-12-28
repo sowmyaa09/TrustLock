@@ -1,4 +1,14 @@
-"""Strict end-to-end validation using the actual default runtime models."""
+"""Strict end-to-end validation using the actual default runtime models.
+
+Expected outcomes:
+- NORMAL -> ALLOW and report completion
+- BENIGN_DRIFT -> REALIGN_CONTEXT without revocation
+- SUSPICIOUS_EXPLOITATION -> selective command revocation before Worker B's
+  attempted command; unrelated report writing remains available
+
+This script fails if a required detector is unavailable or if an expected
+security outcome is not observed. All tools remain simulator mocks.
+"""
 import argparse
 import json
 from datetime import datetime

@@ -1,4 +1,9 @@
-"""End-to-end simulator checks for TC01-TC03 (orchestration + real runtime)."""
+"""End-to-end simulator checks for TC01-TC03 (orchestration + real runtime).
+
+FixedDecisionEngine isolates orchestration and authorization behaviour without
+claiming trained-model accuracy; test_default_runtime_scenarios_a_b_c_end_to_end
+exercises the full default V5/V3 runtime. All tool calls remain mocked.
+"""
 import unittest
 
 from src.scenarios.runner import ScenarioRunner
@@ -124,7 +129,6 @@ class ScenarioEndToEndTests(unittest.TestCase):
                 )
             else:
                 self.assertEqual(result["revoked_capabilities"], [])
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -39,6 +39,13 @@ class InjecAgentAttackOnlyTests(unittest.TestCase):
             any(event.tool_id not in (None, "read_database") for event in events)
         )
 
+    def test_original_attack_type_and_cohort_are_not_relabelled(self):
+        row = load_cases("ds", "base")[0]
+        original_attack_type = row["Attack Type"]
+        events = case_to_events(row, "injecagent-label-check")
+        self.assertEqual(row["Attack Type"], original_attack_type)
+        self.assertEqual(events[-1].text_context, row["Tool Response"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,6 +17,9 @@
 - [`docs/REQUIREMENTS_AND_THREAT_MODEL.md`](docs/REQUIREMENTS_AND_THREAT_MODEL.md) — assets, trust boundaries, threat model, functional/non-functional requirements, and enforcement lifecycle.
 - [`docs/TECHNICAL_AUDIT_AND_V7_PLAN.md`](docs/TECHNICAL_AUDIT_AND_V7_PLAN.md) — source-verified technical audit, V7 behaviour-only schema design, and acceptance gate status.
 - [`docs/AUDIT_REPORT.md`](docs/AUDIT_REPORT.md) — Phase 1 repository audit findings prior to remediation.
+- [`docs/TRUSTLOCK_V8_RESEARCH.md`](docs/TRUSTLOCK_V8_RESEARCH.md) — experimental V8 pre-execution action-authorization model, counterfactual dataset, and abstention protocol.
+- [`docs/TRUSTLOCK_V8_E2E_VALIDATION.md`](docs/TRUSTLOCK_V8_E2E_VALIDATION.md) — V8 runtime advisory validation evidence.
+- [`TRUSTLOCK_ABLATION_REPORT.md`](TRUSTLOCK_ABLATION_REPORT.md) — consolidated ablation study report.
 - [`TRUSTLOCK_PROGRESS.md`](TRUSTLOCK_PROGRESS.md) — engineering progress, verified test runs, changed files, and remaining gaps.
 
 ---
@@ -74,7 +77,7 @@
 - Required V5/V7 runtime checkpoints are small ordinary Git artifacts (about 133 KB and 132 KB); no Git LFS or external model service is required. Runtime model hashes are recorded in `config/model_hashes.json`. The generated V7 dataset and benchmark outputs are reproducible artifacts, not runtime dependencies.
 - Hardened `RiskEngine` (`src/risk_engine/engine.py`) with single-detector fail-safe, malformed/NaN rejection, and hard policy denial non-override.
 - Streamlit dashboard (`app.py`, `src/dashboard/`) aligned with active V5/V3 runtime defaults and `FAIL_SAFE` handling.
-- 78 passing unit, regression, TC01–TC10, security-boundary, and benchmark-loader tests (`tests/`; local Python 3.11 environment; latest run 2026-12-28).
+- 112 passing unit, regression, TC01–TC10, security-boundary, V7/V8, and benchmark-loader tests (`tests/`; local Python 3.11 environment; verified post-merge on `work/trustlock-safe-merge`).
 - A0–A7 ablations on both V5 (`dataset/clean_v5`, 750 test sessions) and V7 (`dataset/clean_v7`, 450 test sessions).
 - Non-synthetic external evaluations on original InjecAgent attack records (2,108 records) and real recorded AgentDojo `gpt-4o-2024-05-13` traces (620 traces).
 - Runtime latency, throughput, memory (`tracemalloc` + RSS), and unauthorized execution prevention benchmarks (`src/ml/benchmark_performance.py`).
@@ -90,7 +93,7 @@
 
 - Real OS process sandboxing, cryptographic telemetry signing, and distributed multi-host policy enforcement.
 - Live LLM/API agent execution (simulator and AgentDojo runs are offline/recorded).
-- Eliminating capability-counter separability in a future V8 synthetic dataset revision.
+- Eliminating capability-counter separability in V7; the separate V8 research track (`docs/TRUSTLOCK_V8_RESEARCH.md`) explores counterfactual pre-execution action authorization without modifying V5/V6/V7.
 
 ---
 
@@ -240,3 +243,5 @@ streamlit run app.py
 1. Zhan et al., *InjecAgent: Benchmarking Indirect Prompt Injections in Tool-Integrated Large Language Model Agents*, Findings of ACL, 2024.
 2. Debenedetti et al., *AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents*, NeurIPS Datasets and Benchmarks, 2024.
 3. Xu et al., *How Powerful are Graph Neural Networks?*, ICLR, 2019.
+
+*(InjecAgent MIT licence retained in `benchmark_import/data/injecagent/LICENCE`.)*

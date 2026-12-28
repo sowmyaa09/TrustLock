@@ -70,6 +70,8 @@ def _class_assignments(node: ast.ClassDef) -> dict[str, ast.AST]:
 def _resolve_class_metadata(node: ast.ClassDef) -> dict[str, Any]:
     expressions = _class_assignments(node)
     scope: dict[str, Any] = {}
+    # Resolve class constants in declaration order; retry once to allow a GOAL
+    # declared before a simple constant used by its f-string.
     for _ in range(len(expressions) + 1):
         changed = False
         for name, expression in expressions.items():

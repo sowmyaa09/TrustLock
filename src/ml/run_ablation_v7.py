@@ -226,6 +226,8 @@ def fusion_prediction(score, semantic, semantic_conf,
         and gin_conf >= 0.65
     )
 
+    # Match production fusion: structural deviation alone is not a drift
+    # classification signal because ordinary workload variation can raise it.
     drift = semantic_drift or gin_drift
 
     if suspicious:

@@ -546,6 +546,11 @@ class RiskEngine:
             and gin_confidence >= self.DRIFT_CONFIDENCE_THRESHOLD
         )
 
+        # V7 uses the ML detectors for benign-drift classification because
+        # structural-only drift was over-triggering on ordinary workload
+        # variation in its held-out synthetic evaluation. Preserve the
+        # established structural fallback for V5/legacy until those versions
+        # are separately recalibrated.
         structural_drift = (
             getattr(self, "gin_version", "v5") != "v7"
             and structural_score >= self.STRUCTURAL_DRIFT_THRESHOLD

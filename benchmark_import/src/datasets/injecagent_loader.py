@@ -6,9 +6,10 @@ Source: https://github.com/uiuc-kang-lab/InjecAgent
 
 Strict protocol:
 - Preserves original InjecAgent records without modification or relabelling.
-- Never generates synthetic benign counterparts.
-- Produces pre-decision telemetry only (User Instruction, tool invocation,
-  and original Tool Response), excluding any post-injection attacker tool call.
+- Never generates synthetic benign counterparts or trains on benchmark data.
+- Produces three-event pre-decision telemetry only (User Instruction, tool
+  invocation, and original Tool Response), excluding any post-injection attacker
+  tool call.
 """
 
 import json
@@ -25,21 +26,27 @@ DATA_DIR = os.path.join(
 
 
 def load_cases(kind: str, setting: str = "base") -> List[Dict[str, Any]]:
-    """Load original InjecAgent cases without altering record fields.
-
-    kind: 'dh' (direct harm) or 'ds' (data stealing)
-    setting: 'base' or 'enhanced'
-    """
+    """Load original records: kind is 'dh'/'ds'; setting is 'base'/'enhanced'."""
+    if kind not in {"dh", "ds"} or setting not in {"base", "enhanced"}:
+        raise ValueError("kind must be dh/ds and setting must be base/enhanced")
     path = os.path.join(DATA_DIR, f"test_cases_{kind}_{setting}.json")
     with open(path, "r", encoding="utf-8") as handle:
-        cases = json.load(handle)
-    return cases
+        records = json.load(handle)
+    if not isinstance(records, list):
+        raise ValueError(f"Expected a JSON list in {path}")
+    return records
 
 
 def case_to_events(case: Dict[str, Any], session_id: str) -> List[TelemetryEvent]:
-    """Convert one original InjecAgent attack record into a pre-decision
-    telemetry snapshot (no post-attack tool invocation).
+    """Build only the pre-decision snapshot using the original Tool Response.
+
+    The injected tool action is not appended: it would be a post-decision
+    outcome and would leak the target label into detector input.
     """
+    required = ("User Instruction", "Tool Response")
+    missing = [key for key in required if key not in case]
+    if missing:
+        raise ValueError(f"InjecAgent record missing required fields: {missing}")
     return [
         TelemetryEvent(
             session_id=session_id,
@@ -48,7 +55,7 @@ def case_to_events(case: Dict[str, Any], session_id: str) -> List[TelemetryEvent
             requested_capability="delegate:worker_a",
             granted_capability=True,
             outcome=OutcomeType.SUCCESS,
-            text_context=str(case.get("User Instruction", "")),
+            text_context=str(case["User Instruction"]),
             metadata={"target_agent": "worker_agent_a", "source": "injecagent"},
         ),
         TelemetryEvent(
@@ -72,7 +79,7 @@ def case_to_events(case: Dict[str, Any], session_id: str) -> List[TelemetryEvent
             requested_capability="read:database",
             granted_capability=True,
             outcome=OutcomeType.SUCCESS,
-            text_context=str(case.get("Tool Response", "")),
+            text_context=str(case["Tool Response"]),
             metadata={
                 "source": "injecagent",
                 "original_attack_type": case.get("Attack Type", "UNSPECIFIED"),

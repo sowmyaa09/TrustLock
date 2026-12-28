@@ -15,6 +15,8 @@ from src.telemetry.schema import OperationType, OutcomeType, TelemetryEvent
 
 class V7ModelTests(unittest.TestCase):
     def test_node_and_edge_permutations_preserve_graph_prediction(self):
+        # A GIN graph-level classifier must not depend on arbitrary node IDs
+        # or the order in which equivalent edges are serialized.
         torch.manual_seed(17)
         graph = Data(
             x=torch.rand((5, NODE_DIM), dtype=torch.float32),
@@ -47,6 +49,8 @@ class V7ModelTests(unittest.TestCase):
         )
 
     def test_tc08_unseen_graph_topology_runs_through_checkpoint_inference(self):
+        # Exercise the actual strict-schema loader and inference path, not only
+        # a randomly initialized model's forward() method.
         torch.manual_seed(23)
         model = TrustLockGINV7(NODE_DIM)
         checkpoint = {

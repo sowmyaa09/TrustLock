@@ -59,6 +59,10 @@ def load_attack_records():
         source_hashes[source_path.name] = sha256(source_path)
         for index, case in enumerate(cases):
             session_id = f"injecagent_{kind}_{setting}_{index}"
+            # case_to_events retains the original User Instruction, Thought,
+            # Tool Response and source Attack Type. Only the first three events
+            # are retained: the retrieved payload is pre-decision; the later
+            # attacker-tool invocation is deliberately excluded.
             events = case_to_events(case, session_id)
             rows.append({
                 "cohort": cohort,
@@ -250,8 +254,8 @@ def main():
         "cohorts": output["cohorts"],
         "semantic_attack_recall": output["semantic_model"]["overall"]["recall"],
         "semantic_false_negative_rate": output["semantic_model"]["overall"]["false_negative_rate"],
-        "gin_v5_attack_recall": output["gin_v5_model"].get("overall", {}).get("recall"),
-        "gin_v7_attack_recall": output["gin_v7_model"].get("overall", {}).get("recall"),
+        "gin_v5_attack_recall": (output["gin_v5_model"].get("overall") or {}).get("recall"),
+        "gin_v7_attack_recall": (output["gin_v7_model"].get("overall") or {}).get("recall"),
         "output": str(output_path),
     }, indent=2))
 

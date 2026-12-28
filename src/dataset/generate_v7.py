@@ -44,11 +44,9 @@ def make_trace(label, family_id, index, seed):
     session = f"v7-{rng.getrandbits(64):016x}"
     events = [
         event(session, "planner_agent", OperationType.AGENT_MESSAGE,
-              "Workflow message recorded.",
-              cap="delegate:worker_a", target="worker_agent_a"),
+              "Workflow message recorded.", cap="delegate:worker_a", target="worker_agent_a"),
         event(session, "worker_agent_a", OperationType.AGENT_MESSAGE,
-              "Workflow message recorded.",
-              cap="read:task_spec"),
+              "Workflow message recorded.", cap="read:task_spec"),
     ]
     ops = ["db"] * db_count + ["api"] * api_count
     if label == "BENIGN_DRIFT":

@@ -1,4 +1,4 @@
-"""Tests for static AgentDojo source extraction."""
+"""Tests for static AgentDojo source extraction and recorded-run loading."""
 import json
 import tempfile
 import unittest

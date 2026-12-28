@@ -116,7 +116,7 @@ V7 is not considered ready until all gates pass and their outputs are saved unde
 | Generalization | Evaluate on workflow families held out from training and validation |
 | Reproducibility | Fixed seeds, environment/version details, commands and machine-readable metrics saved |
 
-A text-only baseline must be reported beside the GIN model. If text-only performance is unexpectedly strong, investigate shortcut learning before accepting the GIN result. Also report a structural-only baseline. Do not tune on the held-out test set.
+A text-only baseline must be reported beside the GIN model. If text-only performance is unexpectedly strong, investigate shortcut learning before accepting the GIN result. Also report a structural-only baseline. Add a capability-counter-only diagnostic using denied-request, high-risk-request and capability-request counters; if it reaches 0.80 held-out accuracy, treat the dataset as shortcut-contaminated and block training pending redesign. Report class-conditional counts for these indicators. Do not tune on the held-out test set.
 
 ## 5. Risk-fusion and enforcement validation
 
@@ -134,15 +134,22 @@ Before changing production fusion thresholds, create a deterministic conflict ma
 - all ML detectors unavailable
 - malformed telemetry / risk-evaluation exception
 
-For every case, record the expected state, actual state, action, decision mode and whether the sensitive capability is blocked before execution. Keep classification metrics separate from enforcement metrics.
+For every case, record the expected state, actual state, action, decision mode and whether the sensitive capability is blocked before execution. Any required detector unavailable (semantic or GIN) must enter FAIL_SAFE; a single remaining detector must not silently authorize normal execution. Keep classification metrics separate from enforcement metrics.
 
 ## 6. Current verified status (2026-12-28)
 
-- The default runtime remains V5 GIN + V3 TF-IDF. V7 is opt-in and must not be presented as production-ready.
-- The latest local unit/regression suite ran **78 tests: all passed**. Default V5/V3 end-to-end validation passed NORMAL, BENIGN_DRIFT and SUSPICIOUS_EXPLOITATION, including revocation before the mocked sensitive operation.
-- V5 and V7 checkpoint hashes match the local manifest. V7 dataset provenance/fingerprint and the existing A0-A7 results remain recorded in the V7 evaluation artifacts; this does not independently prove which training bytes produced the checkpoint.
+- The default runtime remains V5 GIN + V3 TF-IDF. V7 is opt-in and must not be presented as production-ready. V8 is a separate experimental pre-execution action-authorization track (`docs/TRUSTLOCK_V8_RESEARCH.md`).
+- The merged unit/regression suite passed **112 tests** on `work/trustlock-safe-merge` (including V7, V8, security-boundary, and benchmark-loader suites). Default V5/V3 end-to-end validation passed NORMAL, BENIGN_DRIFT and SUSPICIOUS_EXPLOITATION, including revocation before the mocked sensitive operation.
+- V5 and V7 checkpoint hashes match `config/model_hashes.json`. V7 dataset provenance/fingerprint and the existing A0-A7 results remain recorded in the V7 evaluation artifacts; this does not independently prove which training bytes produced the checkpoint.
 - Recorded AgentDojo data yielded 120 benign and 500 attack traces with 27 extracted task descriptions. V5 GIN recall was 13.4%; V7 GIN recall was 0%. InjecAgent's 2,108 attack-only records yielded V5 recall 53.08% and V7 recall 0%. These are cross-domain generalization findings; attack-only precision, F1, accuracy and FPR are not estimable.
 - A local performance run measured 55.85 RiskEngine evaluations/sec, 88.94 simulated workflows/sec and blocked 60/60 mocked unauthorized attempts. Results are machine-specific, not production guarantees.
 - The prototype does not cryptographically sign telemetry, provide distributed locks, or execute real tools. AgentDojo evaluation uses recorded traces, not live agents.
 - **Unmet research gate:** V7's capability-counter-only probe remains 79.78% accurate on its synthetic test split, indicating a shortcut risk; V7 remains experimental.
-- **Not verified:** no clean clone was created, no GitHub CI workflow was executed, and AgentDojo requires its pinned submodule checkout. Local benchmark outputs are ignored artifacts and are not proof of fresh-clone benchmark reproducibility.
+- **Not verified:** no clean clone was created, no GitHub CI workflow was executed on this merged branch, and AgentDojo requires its pinned submodule checkout. Local benchmark outputs are ignored artifacts and are not proof of fresh-clone benchmark reproducibility.
+
+## 7. Historical CI evidence audit — 2026-12-27 (superseded remote context)
+
+The isolated GitHub Actions run on remote commit `87138fa91ad90560dc155cf23c5baa67240a882a` completed successfully before the local security hardening and V8 research updates:
+
+- Python compilation, unit/regression tests, V7 360-session CI smoke generation/training/ablation (93.33% accuracy on 90 synthetic sessions before the capability-counter gate), static extraction of 27 AgentDojo injection-task descriptions, and initial InjecAgent evaluation setup.
+- Those earlier 360-session CI numbers are **historical synthetic diagnostics only** and are superseded by the local 1,800-session V7 audit (`86.89%` test accuracy, `79.78%` capability-counter probe) and the fixed-model attack-only InjecAgent / recorded AgentDojo evaluations documented in `README.md`.

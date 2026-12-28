@@ -53,6 +53,7 @@ def main():
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--model", default="models/trustlock_gin_clean_v7.pth")
+    parser.add_argument("--audit", default="results/v7_integrity_audit.json")
     args = parser.parse_args()
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(args.seed)
@@ -61,6 +62,32 @@ def main():
         raise ValueError("V7 trainer is restricted to the V7 checkpoint path.")
     if model_path.exists():
         raise FileExistsError(f"Refusing to overwrite {model_path}.")
+    # Refuse to train on a V7 dataset whose held-out capability counters
+    # alone reveal the class. Run the integrity/shortcut audit first.
+    audit_path = Path(args.audit)
+    if not audit_path.exists():
+        raise FileNotFoundError(
+            "V7 integrity audit is required before training: "
+            "run python -m src.ml.audit_v7 first."
+        )
+    audit = json.loads(audit_path.read_text(encoding="utf-8"))
+    graph_path = Path(args.dataset)
+    current_digest = __import__("hashlib").sha256(graph_path.read_bytes()).hexdigest()
+    if audit.get("graph_dataset_sha256") != current_digest:
+        raise ValueError(
+            "V7 audit does not match the current graph dataset. "
+            "Regenerate the audit before training."
+        )
+    shortcut = audit.get("capability_counter_only_shortcut_probe", {})
+    if "accuracy" not in shortcut:
+        raise ValueError("V7 audit is missing the capability-counter shortcut probe.")
+    if float(shortcut["accuracy"]) >= 0.80:
+        raise ValueError(
+            "V7 training blocked: capability counters alone predict the held-out "
+            f"class at {float(shortcut['accuracy']):.3f}. Revise the dataset design "
+            "and regenerate clean_v7 before training."
+        )
+
     data = load_v7_dataset(args.dataset)
     parts = {s: [g for g in data if g.split == s]
              for s in ("train", "validation", "test")}

@@ -66,6 +66,8 @@ Invoke-Step -Name "smoke_v7" -Arguments @("-m", "src.ml.smoke_v7")
 Invoke-Step -Name "ablation_v7" -Arguments @("-m", "src.ml.run_ablation_v7")
 
 # Validate all three workflows against the actual default V5/V3 runtime.
+# This step fails closed if either required detector is unavailable or if an
+# expected state/enforcement outcome is not observed.
 Remove-Item Env:TRUSTLOCK_GIN_VERSION -ErrorAction SilentlyContinue
 Remove-Item Env:TRUSTLOCK_SEMANTIC_MODEL -ErrorAction SilentlyContinue
 if (-not (Test-Path "models/trustlock_gin_clean_v5.pth")) {
