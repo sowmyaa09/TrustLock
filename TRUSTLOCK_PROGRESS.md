@@ -1,18 +1,18 @@
 # TrustLock Engineering Progress
 
-**Branch:** `work/trustlock-audit-v7` (`main` untouched)
+**Branch:** `work/trustlock-safe-merge` (integrated with `origin/work/trustlock-audit-v7`, published commit `3839f6c`; `main` untouched)
 **Last Updated:** 2026-12-28
 
-## Latest Verification and Remediation (2026-12-28)
-- Tightened telemetry validation for timestamps, identity/capability fields and metadata; enforced one-session event sequences at risk, graph and structural boundaries.
-- Required explicitly delegated capabilities to be held by both the delegator and target static allowlists; added a regression for delegated privilege escalation.
-- Hardened semantic detector fusion validation and strict GIN class-order metadata checks; invalid outputs or unsupported legacy checkpoint metadata fail closed.
-- Prevented explicit blank dashboard session IDs from falling back to default sessions.
-- Fixed V5/V7 A7 temporary semantic artifact hash handoff and made ablation output-directory creation lazy; added additional artifact/dataset provenance to V5/V7 reports.
-- Added V7 to recorded AgentDojo and InjecAgent inference-only evaluations. Both produced 0% V7 recall on these external datasets; the result is documented as a generalization failure, not success.
-- Made external benchmark, performance and end-to-end validation outputs versioned or caller-selected, refusing to overwrite an existing destination.
-- Added `pip check` to CI. CI already performs compile checks, the unit suite and a dashboard import smoke test.
-- Revalidated V5/V7 checkpoint SHA-256 values against `config/model_hashes.json`; rechecked the V7 dataset fingerprint against its evaluation report.
+## Latest Integration, Hardening & Verification (2026-12-28)
+- **Git Integration & CI:** Safely integrated local V8 work (`1a577d5`) and remote V7 security hardening (`20aa2df`) in `TrustLock-Merge` (`3839f6c`); verified passing GitHub Actions CI runs `52337187135` (PR) and `52337180167` (push, 17 numbered checks passed).
+- **Submodule & Isolated V7 Regeneration:** Initialized pinned `benchmark_import/agentdojo` submodule at commit `089ed468cf3ed0322acc66b0211f26d9d90dbf60`; regenerated `dataset/clean_v7` (1,800 sessions, SHA-256 `e491363f...`) without overwriting `models/trustlock_gin_clean_v7.pth`; passed `audit_v7` and `smoke_v7`.
+- **Additional Hardening Fixes Applied Post-Merge:**
+  - Fixed `app.py` sidebar Scenario Runner invocation so leaving the optional `Session ID` field empty (`""`) passes `None` (using the scenario default session ID) while explicit whitespace/invalid strings continue to fail closed inside `backend_adapter.py`.
+  - Removed `@synchronized` from `MockTools.restore_capability` (`src/simulator/tools.py`) and used explicit `require_session_id` + `self._authorization_lock` so capability restoration does not trigger spurious advisory tool observations (`V8RuntimeAdvisoryAdapter`).
+  - Added optional `enforcer` session-revocation enforcement to `PlannerAgent.delegate` / `delegate_to_worker_a` / `delegate_to_worker_b` (`src/simulator/agents.py`), wired through `ScenarioRunner` (`src/scenarios/runner.py`), and aligned `CapabilityEnforcer.restore_capability` (`src/enforcer/enforcer.py`) with `AuthorizationManager.is_capability_authorized`.
+  - Added regression tests covering both fixes (`tests/test_authorization_regression.py`, `tests/test_v8_runtime_advisory.py`), bringing the test suite from 112 to **114 passing tests**.
+- **Model Integrity & Benchmark Reproduction:** Verified all 8 model SHA-256 digests (`config/model_hashes*.json`); reproduced A0–A7 V5 and V7 ablations, V8 synthetic evaluation (`94.17%`), V8 runtime validation (`0` bypasses), V8 external alignment (`100%` abstention due to absent grant snapshots), InjecAgent attack-only evaluation (2,108 records), recorded AgentDojo evaluation (620 traces, 27 extracted tasks), and performance benchmarks (`results/perf_merge_verified.json`, `results/v8_behavior_perf_merge_verified.json`).
+- **Telemetry & Policy Foundations (carried forward):** Deep-copy session isolation, single-session boundary enforcement across risk/graph/structural analyzers, `FAIL_SAFE` on single-detector degradation, hard policy non-override (`POLICY_ENFORCED`), and `RLock` pre-execution serialization.
 
 ## Completed Work
 - **Phase 1 — Repository Audit:**
@@ -39,8 +39,7 @@
 
 ## Tests Executed
 - `python -m compileall -q src tests benchmark_import/src`: PASS
-- `python -m unittest discover -s tests -v`: 78 tests PASS (0 failures, 0 errors, 0 skipped; latest run after delegation correction)
-- The earlier 55-test count in the original V7 plan and the later 72/77-test counts are historical suite snapshots; the current discovery run reports 78 tests.
+- `python -m unittest discover -s tests -v`: **114 tests PASS** (`0` failures, `0` errors, `0` skipped; latest post-merge run on `work/trustlock-safe-merge`). Earlier 55-, 72-, 77-, 78-, 107-, and 112-test counts are historical suite snapshots before V8 and post-merge regression tests.
 - `python -m pip check`: PASS (`No broken requirements found.`)
 - `python -c "import app"`: PASS (expected bare-mode Streamlit warning only)
 - `git diff --check` and `git diff --cached --check`: PASS (Git emitted only line-ending conversion warnings)
@@ -64,5 +63,5 @@
 - AgentDojo (2,112 candidate observations) and InjecAgent (2,108 attack-only records) had zero sufficient pre-decision grant states; V8 abstained on all observations. Authorization metrics are not estimable, and injection labels were not reinterpreted.
 - Six-tool adapter coverage is explicit: database read, report write and simulated shell are mapped; API access, temporary-file write and generic export abstain because their semantics are not equivalent to existing V8 vocabulary.
 - A prior V8 end-to-end run covered 16 scenario families / 24 action rows, with 0 policy bypasses and 8/8 post-revocation competing attempts blocked. A new isolated 100-iteration check observed 100/100 blocked post-revocation attempts. V8 advisory added about 1.707 ms mean overhead in the local mock tool-call benchmark; this is not production performance evidence.
-- Latest suite: `python -m unittest discover -s tests -v` — 107 passed, 0 failed/errors/skipped. Focused TC01-TC10 file — 20 passed; focused V8 tests — 29 passed. Compile, `pip check`, dashboard import and Git whitespace checks passed.
+- Post-merge full suite: `python -m unittest discover -s tests -v` — **114 passed**, 0 failed/errors/skipped (expanded from 107 pre-merge and 112 at initial merge). Focused `test_authorization_regression.py` — 21 passed; focused V8 suites (`test_v8_*.py`) — 30 passed. Compile, `pip check`, dashboard import and Git whitespace checks passed.
 - No measured V8 security contribution beyond deterministic authorization was established. See [TRUSTLOCK_ABLATION_REPORT.md](./TRUSTLOCK_ABLATION_REPORT.md) for exact metrics, fingerprints, hashes, commands and limitations.

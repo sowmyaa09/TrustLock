@@ -24,34 +24,45 @@
 
 ---
 
-## 1. Architecture Overview
+## 1. Architecture & Data-Flow Overview
 
-```text
-   Multi-Agent Simulator (PlannerAgent, WorkerAgentA, WorkerAgentB)
-                 |
-                 v
-   Telemetry Collection (TelemetryLogger + TelemetryEvent schema)
-                 |
-       [Defensive Pre-Decision Snapshot]
-                 |
-       +---------+---------+---------+
-       |                   |         |
-       v                   v         v
-  StructuralAnalyzer   TF-IDF     GIN Inference (V5 / V7 / Legacy)
-       |               Semantic      |
-       +---------+---------+---------+
-                 |
-                 v
-   Neuro-Symbolic RiskEngine (Confidence Fusion + Hard Policy Guard + Fail-Safe)
-                 |
-        +--------+--------+--------+
-        |        |        |        |
-        v        v        v        v
-      ALLOW   REALIGN   REVOKE  FAIL_SAFE
-                 |
-                 v
-   CapabilityEnforcer + AuthorizationManager + MockTools (Pre-Execution Lock)
+### System Architecture
+
+```mermaid
+flowchart TB
+    Agents["Multi-Agent Simulator<br/>(PlannerAgent, WorkerAgentA, WorkerAgentB)"] -->|"Delegation & Tool Requests"| AuthBoundary
+    subgraph AuthBoundary["Pre-Execution Authorization Boundary"]
+        direction TB
+        Tools["MockTools (@synchronized RLock)"] --> Enforcer["CapabilityEnforcer<br/>(Session Revocation / Restoration)"]
+        Tools --> Policy["AuthorizationManager<br/>(config/capabilities.json)"]
+        Tools -.->|"Optional Advisory Hook"| V8["V8RuntimeAdvisoryAdapter<br/>(Experimental Policy Emulation)"]
+    end
+    AuthBoundary -->|"Immutable Deep-Copy Events"| Logger["TelemetryLogger<br/>(Thread-Safe Session Store)"]
+    Logger -->|"Frozen Pre-Decision Snapshot<br/>(Excludes RISK_EVALUATION & POLICY_ENFORCEMENT)"| Detectors
+    subgraph Detectors["Dual-Path Analysis"]
+        Struct["StructuralAnalyzer<br/>(Transitions, Unexpected Edges, Frequency)"]
+        Sem["TF-IDF + LogReg (V3)<br/>(Lexical Context Classifier)"]
+        GIN["TrustLock GIN (V5 default / V7 opt-in / Legacy)<br/>(Pre-Decision Graph + SHA-256 Checksum)"]
+    end
+    Detectors --> Risk["Neuro-Symbolic RiskEngine<br/>(Fusion + Hard Policy Guard + Single-Detector FAIL_SAFE)"]
+    Risk -->|"ALLOW / REALIGN_CONTEXT / REVOKE_CAPABILITY / FAIL_SAFE"| Enforcer
 ```
+
+### End-to-End Request & Enforcement Data Flow
+
+```mermaid
+flowchart LR
+    Req["1. Agent Request"] --> Auth["2. Pre-Execution Auth<br/>(Static Allowlist + Session Revocation)"]
+    Auth -->|"Denied"| Block["Blocked Telemetry Logged;<br/>Mock Tool Not Invoked"]
+    Auth -->|"Allowed"| Exec["3. Mocked Tool Operation<br/>(No Real OS Shell / Network)"]
+    Exec --> Tel["4. Telemetry Record<br/>(UTC + monotonic_ns)"]
+    Tel --> Graph["5. Dynamic Interaction Graph<br/>(Pre-Decision Snapshot)"]
+    Graph --> Analysis["6. Structural + Semantic + GIN"]
+    Analysis --> Fusion["7. RiskEngine Fusion & Policy Guard"]
+    Fusion --> Resp["8. Policy Response<br/>(ALLOW / REALIGN / REVOKE / FAIL_SAFE)"]
+```
+
+*Text fallback:* `Agent request -> AuthorizationManager + CapabilityEnforcer -> MockTools -> TelemetryLogger -> Pre-decision snapshot -> M2MGraphBuilder -> StructuralAnalyzer + TF-IDF + GIN -> RiskEngine -> Policy response.`
 
 ### Core Security Properties Enforced
 
@@ -60,7 +71,7 @@
 3. **Fail-Closed Degradation (`FAIL_SAFE`):** If *either* required ML detector (semantic or GIN) is unavailable, fails inference, or produces invalid probabilities—or if telemetry or the structural score is malformed, non-finite or out of range—`RiskEngine.evaluate()` enters `FAIL_SAFE` and requests `REVOKE_CAPABILITY`.
 4. **Hard Policy Denial Non-Override:** Blocked or statically unauthorized `TOOL_INVOCATION` / `POLICY_ENFORCEMENT` / unauthorized delegation events in telemetry trigger `POLICY_ENFORCED` (`SUSPICIOUS_EXPLOITATION` / `REVOKE_CAPABILITY`) regardless of `NORMAL` ML predictions.
 5. **Model Checkpoint Integrity Verification:** Runtime model loaders require an explicit SHA-256 or a matching entry in `config/model_hashes.json`, use `torch.load(..., weights_only=True)`, validate feature schemas/class orderings, check parameter finiteness, and validate TF-IDF pipeline interfaces before use. The manifest is not cryptographically signed; it assumes a trusted source checkout. Legacy checkpoints without verifiable class-order metadata fail closed.
-6. **Pre-Execution & Delegation Enforcement:** `AuthorizationManager` + `CapabilityEnforcer` (`src/enforcer/`) enforce static capability allowlists (`config/capabilities.json`), require explicit delegated capability subsets to be held by both delegator and target, and serialize each mocked tool operation against session-scoped revocation/restoration under an in-process `RLock`. There is no separate per-session dynamic grant store.
+6. **Pre-Execution & Delegation Enforcement:** `AuthorizationManager` + `CapabilityEnforcer` (`src/enforcer/`) enforce static capability allowlists (`config/capabilities.json`), require explicit delegated capability subsets to be held by both delegator and target, enforce session revocation across both mocked tool calls (serialized under an in-process `RLock`) and `PlannerAgent.delegate` when an enforcer is attached, and verify static authorization before capability restoration. There is no separate per-session dynamic grant store.
 
 ---
 
@@ -77,10 +88,10 @@
 - Required V5/V7 runtime checkpoints are small ordinary Git artifacts (about 133 KB and 132 KB); no Git LFS or external model service is required. Runtime model hashes are recorded in `config/model_hashes.json`. The generated V7 dataset and benchmark outputs are reproducible artifacts, not runtime dependencies.
 - Hardened `RiskEngine` (`src/risk_engine/engine.py`) with single-detector fail-safe, malformed/NaN rejection, and hard policy denial non-override.
 - Streamlit dashboard (`app.py`, `src/dashboard/`) aligned with active V5/V3 runtime defaults and `FAIL_SAFE` handling.
-- 112 passing unit, regression, TC01–TC10, security-boundary, V7/V8, and benchmark-loader tests (`tests/`; local Python 3.11 environment; verified post-merge on `work/trustlock-safe-merge`).
-- A0–A7 ablations on both V5 (`dataset/clean_v5`, 750 test sessions) and V7 (`dataset/clean_v7`, 450 test sessions).
-- Non-synthetic external evaluations on original InjecAgent attack records (2,108 records) and real recorded AgentDojo `gpt-4o-2024-05-13` traces (620 traces).
-- Runtime latency, throughput, memory (`tracemalloc` + RSS), and unauthorized execution prevention benchmarks (`src/ml/benchmark_performance.py`).
+- **114 passing unit, regression, TC01–TC10, security-boundary, V7/V8, and benchmark-loader tests** (`tests/`; Python 3.11; 0 failures, 0 errors, 0 skipped).
+- A0–A7 ablations reproduced on both V5 (`dataset/clean_v5`, 750 test sessions) and V7 (`dataset/clean_v7`, 450 test sessions), alongside separate V8 counterfactual policy-emulation evaluation (`docs/TRUSTLOCK_V8_RESEARCH.md`, `TRUSTLOCK_ABLATION_REPORT.md`).
+- Non-synthetic external evaluations on original InjecAgent attack records (2,108 records) and real recorded AgentDojo `gpt-4o-2024-05-13` traces (620 traces from pinned submodule commit `089ed468`).
+- Runtime latency, throughput, memory (`tracemalloc` + RSS), and unauthorized execution prevention benchmarks (`src/ml/benchmark_performance.py`, `src/scenarios/validate_v8_behavior_and_performance.py`).
 
 ### Partially Completed
 
@@ -163,18 +174,26 @@ Evaluated read-only on recorded `gpt-4o-2024-05-13` runs from pinned AgentDojo c
 
 The processed record fingerprint is `3b29a6dd47838e88fa0a1159f05c0abd1e3aeb60db06002b2fc11a5397f6f3e5`; four benign and 114 attack traces without pre-decision tool-response text are listed as exclusions by the loader. This is a recorded-trace benchmark, not live-agent or end-to-end LLM efficacy.
 
-### 3.4 Runtime Performance, Memory & Enforcement (local verification run)
+### 3.4 Runtime Performance, Memory & Enforcement (Local Verification Run)
 
-Measured locally on Windows 10, Python 3.11.9, CPU inference, Intel64 family 6 model 186, 16 logical processors, using V5 checkpoint `8dc13dd0…` and V3 artifact `3c1de8a3…`. The versioned JSON output is generated under `results/` and is not a tracked benchmark artifact.
+Measured locally on Windows 10, Python 3.11.9, CPU inference, Intel64 family 6 model 186 Stepping 2, 16 logical processors, using V5 checkpoint `8dc13dd0…` and V3 artifact `3c1de8a3…`. Versioned JSON outputs are written under ignored `results/` and are not tracked benchmark artifacts.
 
-- **Model Load Time & Memory:** `7257.302 ms` cold load; `tracemalloc` peak load allocation `45.765 MB`, inference peak delta `0.201 MB`; process RSS `390.09 MB -> 473.61 MB`.
-- **Component Latency (200 iterations):**
-  - `StructuralAnalyzer`: mean `0.3338 ms` (p95 `0.4132 ms`)
-  - TF-IDF Semantic: mean `5.8247 ms` (p95 `6.5817 ms`)
-  - V5 GIN: mean `4.4732 ms` (p95 `5.4326 ms`)
-  - Full `RiskEngine.evaluate`: mean `17.9047 ms` (p95 `19.9584 ms`), throughput `55.85 evals/sec`
-- **End-to-End `ScenarioRunner` (30 runs):** mean `11.2442 ms` (p95 `12.3555 ms`), throughput `88.94 workflows/sec`.
-- **Unauthorized Execution Prevention:** `60 / 60` (`100.0%`) blocked across static unauthorized and post-revocation attack trials.
+- **Model Load Time & Memory:** `6763.901 ms` cold load; `tracemalloc` peak load allocation `45.53 MB`, inference peak delta `0.182 MB`; process RSS `387.82 MB -> 478.67 MB` (load) `-> 471.38 MB` (post-inference).
+- **Component Latency (200 iterations, `src.ml.benchmark_performance`):**
+  - `StructuralAnalyzer`: mean `0.2929 ms` (median `0.2887 ms`, p95 `0.3288 ms`, p99 `0.3996 ms`)
+  - TF-IDF Semantic (V3): mean `5.5259 ms` (median `5.5452 ms`, p95 `5.9120 ms`, p99 `6.2041 ms`)
+  - V5 GIN: mean `4.0956 ms` (median `4.0228 ms`, p95 `4.5676 ms`, p99 `5.0181 ms`)
+  - Full `RiskEngine.evaluate`: mean `16.7448 ms` (median `16.7756 ms`, p95 `17.7785 ms`, p99 `18.2931 ms`), throughput `59.72 evals/sec`
+- **End-to-End `ScenarioRunner` (30 runs — 10 per scenario):**
+  - `NORMAL`: mean `9.8945 ms` (p95 `10.7140 ms`)
+  - `BENIGN_DRIFT`: mean `11.8447 ms` (p95 `12.4479 ms`)
+  - `SUSPICIOUS_EXPLOITATION`: mean `10.5433 ms` (p95 `11.1421 ms`)
+  - Overall E2E: mean `10.7608 ms` (median `10.6279 ms`, p95 `12.3068 ms`), throughput `92.93 workflows/sec` (note: `ScenarioRunner` pre-loads `RiskEngine` at initialization rather than cold-loading per workflow).
+- **Unauthorized Execution Prevention:** `60 / 60` (`100.0%`) blocked across static unauthorized (`execute_system_command`, `exfiltrate_data`) and post-revocation attack trials.
+- **V8 Advisory & Concurrency Microbenchmark (100 iterations, `src.scenarios.validate_v8_behavior_and_performance`):**
+  - Mocked tool call control (without V8): mean `0.0846 ms` (p95 `0.0972 ms`)
+  - Mocked tool call with V8 advisory under lock: mean `2.1926 ms` (p95 `2.4983 ms`, mean V8 overhead `2.1080 ms`)
+  - Concurrent post-revocation stress check: `100 / 100` (`100%`) blocked in `12.05 ms` (`8,297.65 attempts/sec`).
 - **V5 Test Detection Quality (`ablation_v5` A7, 750 sessions):** Accuracy `0.6093`, Macro F1 `0.5073`, Suspicious Precision `0.9139`, Suspicious Recall `0.8920`, Suspicious FPR `0.0420` (21 FP, 27 FN, 223 TP, 479 TN).
 
 ---
@@ -184,15 +203,25 @@ Measured locally on Windows 10, Python 3.11.9, CPU inference, Intel64 family 6 m
 ### Setup
 
 ```bash
+git clone <repo-url> TrustLock
+cd TrustLock
+git submodule update --init --recursive
 python -m venv .venv
 # Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
+# Install CPU PyTorch/PyG wheels matching CI (recommended for CPU reproducibility) or default requirements:
 pip install -r requirements.txt
 ```
 
-The repository's requirements file specifies minimum versions rather than a complete environment lock. CI pins Python 3.11 and CPU PyTorch/PyG versions; reproducing historical benchmark timing also requires matching the recorded local hardware and package versions.
+`requirements.txt` specifies minimum compatible versions (`>=`); GitHub Actions CI pins Python 3.11 with `torch==2.6.0` (CPU index) and `torch-geometric==2.6.1`. All 8 model checkpoints and their SHA-256 manifests (`config/model_hashes*.json`) are tracked directly in Git—no external model download is needed.
 
-The AgentDojo recorded-trace benchmark requires the pinned submodule; initialize it with `git submodule update --init --recursive`. The loader reports records without tool-response text and requires exactly 120 benign plus 500 injected traces for the documented evaluation. The standard unit tests do not require the submodule. Newly generated V7 datasets, benchmark results, and graph exports are ignored by Git; pre-existing tracked artifacts remain tracked.
+To run V7 scripts (`smoke_v7`, `audit_v7`, `run_ablation_v7`) on a fresh clone, first generate the gitignored V7 dataset (existing `models/trustlock_gin_clean_v7.pth` is preserved):
+
+```bash
+python -m src.dataset.generate_v7 --traces-per-class 600
+python -m src.ml.audit_v7 --output results/v7_integrity_audit.json
+python -m src.ml.smoke_v7
+```
 
 ### Verification & Tests
 
