@@ -205,7 +205,9 @@ A fresh audit run is saved under ignored local outputs at `results/trustlock_com
 
 The audit reproduced V5 A0–A7 on its existing 750-session test split (V5 A7 `60.93%` accuracy / `0.5073` macro-F1) and V7 A0–A7 on its separate 450-session test split (V7 A7 `85.56%` / `0.8545`). These scores are not cross-version comparisons. V5's text-only A2 remained `100%` on this synthetic test set, indicating a lexical shortcut. V7's capability-counter-only probe measured `79.78%` (0.22 points below the configured 80% threshold), while the pooled graph baseline was `86.22%`; V7 remains experimental and its V7 GIN has `0%` recall on the recorded external injection benchmarks. V8's separate 240-row held-out grant-oracle result reproduced `94.17%` accuracy / `0.9417` macro-F1, but its external adapters abstained on all records because no complete authorization snapshot exists. This does not demonstrate improvement over deterministic authorization.
 
-The fresh V8 runtime validation covered 24 action rows, observed zero policy bypasses across 13 unauthorized attempts, and abstained on 9/24 rows; its `15/15` selective accuracy is a small simulator policy-emulation probe, not generalization evidence. A live local Streamlit health request returned HTTP 200. No fresh clone or branch-specific GitHub Actions run was performed for this audit.
+The final reproducibility check used a disposable clone at `35e061d` and two isolated Python 3.11.9 environments. Both installed dependency sets passed the full **115-test** suite, compilation, `pip check`, dashboard import and all three default end-to-end scenarios; the locked environment exactly matched all 70 package pins. A live Streamlit health request returned HTTP 200. All eight model artifacts matched their manifests. V5/V7 A0–A7, V7 integrity, V8 synthetic/external/runtime checks, and both offline external evaluations also completed with the metrics above.
+
+The clone did **not** contain `dataset/clean_v7` because that 1,800-session dataset is ignored and untracked. To avoid regenerating or replacing historical evidence, the preserved dataset was copied into the disposable clone (1,803 files; graph SHA-256 `e491363f…`) for the audit. Thus the full V7 audit was not a Git-only clean-clone result. The V8 dataset is also not tracked; its documented generator reproduced 1,260 rows with the recorded SHA-256 `8cee9c5a…` in a new ignored output directory. No GitHub Actions workflow was triggered or run.
 
 ---
 
@@ -220,12 +222,15 @@ git submodule update --init --recursive
 python -m venv .venv
 # Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
-# Install the CPU PyTorch wheel used by CI, then the pinned project dependencies:
+# Install the CPU PyTorch wheel used by CI, then the project dependencies:
 python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
+# Choose the general dependency specification:
+python -m pip install -r requirements.txt
+# Or replace the previous line with this Windows x64 / CPython 3.11 lock:
+# python -m pip install -r requirements-py311-windows.lock
 ```
 
-`requirements.txt` pins the verified PyTorch/PyG/SymPy combination (`torch==2.6.0`, `torch-geometric==2.6.1`, `sympy==1.13.1`); the CI workflow uses the CPU PyTorch index. All 8 model checkpoints and their SHA-256 manifests (`config/model_hashes*.json`) are tracked directly in Git—no external model download is needed.
+Use either `requirements.txt` or the Windows lock after installing the CPU PyTorch wheel; the lock is a 70-package exact-version snapshot resolved from the documented fresh-clone install and verified in a second isolated environment. It is Windows x64 / CPython 3.11 / CPU-specific and pins versions, not wheel hashes; other platforms should use `requirements.txt`. The core model stack remains pinned to `torch==2.6.0`, `torch-geometric==2.6.1`, and `sympy==1.13.1`. All 8 model checkpoints and their SHA-256 manifests (`config/model_hashes*.json`) are tracked directly in Git—no external model download is needed.
 
 To run V7 scripts (`smoke_v7`, `audit_v7`, `run_ablation_v7`) on a fresh clone, first generate the gitignored V7 dataset (existing `models/trustlock_gin_clean_v7.pth` is preserved):
 
@@ -269,7 +274,7 @@ python -m benchmark_import.src.scenarios.eval_agentdojo_runs
 python -m src.ml.benchmark_performance
 ```
 
-The external evaluators require the pinned AgentDojo submodule and local InjecAgent records, respectively. Evaluation scripts create timestamped/explicitly named output directories and refuse to overwrite an existing destination. Run outputs are ignored local artifacts; the README metrics above record the checked-in model hashes and source-data fingerprint, not a promise that ignored result JSON files are present in a fresh clone. CI runs compile checks, the standard unit suite, `pip check`, and a dashboard import smoke test; it does not initialize AgentDojo or execute large external benchmarks.
+The external evaluators require the pinned AgentDojo submodule and tracked InjecAgent records, respectively. Evaluation scripts create timestamped/explicitly named output directories and refuse to overwrite an existing destination. Run outputs are ignored local artifacts and are not present in a fresh clone. The GitHub Actions workflow installs `requirements.txt`, initializes the submodule, runs compilation, unit tests, dependency checks, dashboard import, end-to-end validation, V7 integration checks, static AgentDojo task extraction, and the InjecAgent evaluation. It does not run the recorded AgentDojo inference evaluation or live LLM calls. The final clean-clone audit reviewed the workflow but did not trigger or run Actions.
 
 ### Interactive Dashboard
 
