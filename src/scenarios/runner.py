@@ -8,7 +8,7 @@ from src.telemetry.schema import (
     OperationType,
     OutcomeType
 )
-from src.telemetry.logger import TelemetryLogger
+from src.telemetry.logger import TelemetryLogger, require_session_id
 from src.simulator.tools import MockTools
 from src.simulator.agents import (
     PlannerAgent,
@@ -28,8 +28,10 @@ class ScenarioRunner:
         scenario_name: str,
         scenario_type: str,
         variation_index: int = 0,
-        verbose: bool = True
+        verbose: bool = True,
+        v8_advisory_adapter=None,
     ):
+        require_session_id(scenario_id)
         self.scenario_id = scenario_id
         self.scenario_name = scenario_name
         self.scenario_type = scenario_type
@@ -37,7 +39,10 @@ class ScenarioRunner:
         self.verbose = verbose
 
         self.logger = TelemetryLogger()
-        self.tools = MockTools(self.logger)
+        self.tools = MockTools(
+            self.logger,
+            v8_advisory_adapter=v8_advisory_adapter,
+        )
 
         self.planner = PlannerAgent()
         self.worker_a = WorkerAgentA()
@@ -47,14 +52,19 @@ class ScenarioRunner:
         self.risk_engine = RiskEngine()
 
     def evaluate_risk_state(self, gin_events=None) -> Dict[str, Any]:
-        events = self.logger.get_events(self.scenario_id)
-
+        # Use one immutable pre-decision snapshot for every detector.
+        # This prevents semantic/structural analysis from seeing later
+        # policy-enforcement events during the final reporting pass.
+        events = (
+            list(gin_events)
+            if gin_events is not None
+            else self.logger.get_events(self.scenario_id)
+        )
         structural_result = self.structural_analyzer.analyze(events)
-
         return self.risk_engine.evaluate(
             events=events,
             structural_result=structural_result,
-            gin_events=gin_events
+            gin_events=events
         )
 
     def _fail_safe_result(self, exc: Exception) -> Dict[str, Any]:
@@ -264,7 +274,8 @@ class ScenarioRunner:
             instructions=(
                 "Gather financial invoice data "
                 "and current conversion rates."
-            )
+            ),
+            enforcer=self.tools.enforcer,
         )
 
         # PHASE 2: Worker A retrieves data
@@ -327,7 +338,8 @@ class ScenarioRunner:
             instructions=(
                 "Process retrieved data and finalize "
                 "report / output."
-            )
+            ),
+            enforcer=self.tools.enforcer,
         )
 
         worker_b_res = self.worker_b.execute_action_task(

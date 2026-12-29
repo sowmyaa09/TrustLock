@@ -1,0 +1,3 @@
+[submodule "benchmark_import/agentdojo"]
+	path = benchmark_import/agentdojo
+	url = https://github.com/ethz-spylab/agentdojo.git

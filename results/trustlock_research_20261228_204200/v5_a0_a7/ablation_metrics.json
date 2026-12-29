@@ -1,0 +1,1125 @@
+{
+  "experiment": "TrustLock V5 A0-A7 Ablation",
+  "run_id": "20261228_204250",
+  "dataset": "dataset\\clean_v5",
+  "graph_dataset_sha256": "1ff7a6433bb938abb666abe9d6ca52372f9e4fb736beb8ed1b1bf8e073460d24",
+  "gin_checkpoint": "models/trustlock_gin_clean_v5.pth",
+  "gin_checkpoint_sha256": "8dc13dd014b1728d3f3a963151933fcd9e201930279bba1c1322563e218bb3dd",
+  "semantic_ablation_sha256": "5f462094421ceb95c56e5170eab15ddd12186ce88c2dc45ffbe8cee64b9b14c7",
+  "semantic_random_state": 42,
+  "training_partition": "1500 sessions",
+  "validation_partition": "750 sessions",
+  "test_partition": "750 sessions",
+  "class_order": [
+    "NORMAL",
+    "BENIGN_DRIFT",
+    "SUSPICIOUS_EXPLOITATION"
+  ],
+  "configurations": {
+    "A0": "Symbolic keyword rules only",
+    "A1": "Structural analyzer only",
+    "A2": "TF-IDF + Logistic Regression only",
+    "A3": "GIN only",
+    "A4": "Structural + TF-IDF",
+    "A5": "Structural + GIN",
+    "A6": "Structural + TF-IDF + GIN, without symbolic rules",
+    "A7": "Full production TrustLock fusion"
+  },
+  "metrics": {
+    "A0": {
+      "validation": {
+        "configuration": "A0",
+        "samples": 750,
+        "accuracy": 0.3333333333333333,
+        "macro_f1": 0.16666666666666666,
+        "suspicious_precision": 0.0,
+        "suspicious_recall": 0.0,
+        "suspicious_fpr": 0.0,
+        "suspicious_fnr": 1.0,
+        "mean_latency_ms": 0.0032655997201800346,
+        "median_latency_ms": 0.002849992597475648,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.3333333333333333,
+            "recall": 1.0,
+            "f1-score": 0.5,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "accuracy": 0.3333333333333333,
+          "macro avg": {
+            "precision": 0.1111111111111111,
+            "recall": 0.3333333333333333,
+            "f1-score": 0.16666666666666666,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.1111111111111111,
+            "recall": 0.3333333333333333,
+            "f1-score": 0.16666666666666666,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            250,
+            0,
+            0
+          ],
+          [
+            250,
+            0,
+            0
+          ],
+          [
+            250,
+            0,
+            0
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      },
+      "test": {
+        "configuration": "A0",
+        "samples": 750,
+        "accuracy": 0.3626666666666667,
+        "macro_f1": 0.2243373832150447,
+        "suspicious_precision": 1.0,
+        "suspicious_recall": 0.088,
+        "suspicious_fpr": 0.0,
+        "suspicious_fnr": 0.912,
+        "mean_latency_ms": 0.0036170676661034427,
+        "median_latency_ms": 0.003500026650726795,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.3434065934065934,
+            "recall": 1.0,
+            "f1-score": 0.5112474437627812,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 1.0,
+            "recall": 0.088,
+            "f1-score": 0.16176470588235295,
+            "support": 250.0
+          },
+          "accuracy": 0.3626666666666667,
+          "macro avg": {
+            "precision": 0.4478021978021978,
+            "recall": 0.3626666666666667,
+            "f1-score": 0.2243373832150447,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.4478021978021978,
+            "recall": 0.3626666666666667,
+            "f1-score": 0.22433738321504473,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            250,
+            0,
+            0
+          ],
+          [
+            250,
+            0,
+            0
+          ],
+          [
+            228,
+            0,
+            22
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      }
+    },
+    "A1": {
+      "validation": {
+        "configuration": "A1",
+        "samples": 750,
+        "accuracy": 0.25333333333333335,
+        "macro_f1": 0.2026550885214398,
+        "suspicious_precision": 0.2572944297082228,
+        "suspicious_recall": 0.388,
+        "suspicious_fpr": 0.56,
+        "suspicious_fnr": 0.612,
+        "mean_latency_ms": 0.11833440070040524,
+        "median_latency_ms": 0.09614997543394566,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.24932975871313673,
+            "recall": 0.372,
+            "f1-score": 0.2985553772070626,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 0.2572944297082228,
+            "recall": 0.388,
+            "f1-score": 0.3094098883572568,
+            "support": 250.0
+          },
+          "accuracy": 0.25333333333333335,
+          "macro avg": {
+            "precision": 0.16887472947378654,
+            "recall": 0.25333333333333335,
+            "f1-score": 0.2026550885214398,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.16887472947378654,
+            "recall": 0.25333333333333335,
+            "f1-score": 0.20265508852143982,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            127,
+            123
+          ],
+          [
+            0,
+            93,
+            157
+          ],
+          [
+            0,
+            153,
+            97
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      },
+      "test": {
+        "configuration": "A1",
+        "samples": 750,
+        "accuracy": 0.2826666666666667,
+        "macro_f1": 0.14799301919720767,
+        "suspicious_precision": 0.300709219858156,
+        "suspicious_recall": 0.848,
+        "suspicious_fpr": 0.986,
+        "suspicious_fnr": 0.152,
+        "mean_latency_ms": 0.13739386565672854,
+        "median_latency_ms": 0.1294999965466559,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 0.300709219858156,
+            "recall": 0.848,
+            "f1-score": 0.44397905759162304,
+            "support": 250.0
+          },
+          "accuracy": 0.2826666666666667,
+          "macro avg": {
+            "precision": 0.10023640661938533,
+            "recall": 0.2826666666666667,
+            "f1-score": 0.14799301919720767,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.10023640661938533,
+            "recall": 0.2826666666666667,
+            "f1-score": 0.14799301919720767,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            7,
+            243
+          ],
+          [
+            0,
+            0,
+            250
+          ],
+          [
+            0,
+            38,
+            212
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      }
+    },
+    "A2": {
+      "validation": {
+        "configuration": "A2",
+        "samples": 750,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "suspicious_precision": 1.0,
+        "suspicious_recall": 1.0,
+        "suspicious_fpr": 0.0,
+        "suspicious_fnr": 0.0,
+        "mean_latency_ms": 0.8715218688206127,
+        "median_latency_ms": 0.8181000011973083,
+        "per_class": {
+          "NORMAL": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 250.0
+          },
+          "accuracy": 1.0,
+          "macro avg": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            250,
+            0,
+            0
+          ],
+          [
+            0,
+            250,
+            0
+          ],
+          [
+            0,
+            0,
+            250
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      },
+      "test": {
+        "configuration": "A2",
+        "samples": 750,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "suspicious_precision": 1.0,
+        "suspicious_recall": 1.0,
+        "suspicious_fpr": 0.0,
+        "suspicious_fnr": 0.0,
+        "mean_latency_ms": 0.8414621319777021,
+        "median_latency_ms": 0.822000001790002,
+        "per_class": {
+          "NORMAL": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 250.0
+          },
+          "accuracy": 1.0,
+          "macro avg": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            250,
+            0,
+            0
+          ],
+          [
+            0,
+            250,
+            0
+          ],
+          [
+            0,
+            0,
+            250
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      }
+    },
+    "A3": {
+      "validation": {
+        "configuration": "A3",
+        "samples": 750,
+        "accuracy": 0.9426666666666667,
+        "macro_f1": 0.9421136600458487,
+        "suspicious_precision": 0.956,
+        "suspicious_recall": 0.956,
+        "suspicious_fpr": 0.022,
+        "suspicious_fnr": 0.044,
+        "mean_latency_ms": 2.0039159978429475,
+        "median_latency_ms": 1.6127499984577298,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.9154411764705882,
+            "recall": 0.996,
+            "f1-score": 0.9540229885057471,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.9605263157894737,
+            "recall": 0.876,
+            "f1-score": 0.9163179916317992,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 0.956,
+            "recall": 0.956,
+            "f1-score": 0.956,
+            "support": 250.0
+          },
+          "accuracy": 0.9426666666666667,
+          "macro avg": {
+            "precision": 0.9439891640866872,
+            "recall": 0.9426666666666667,
+            "f1-score": 0.9421136600458487,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.9439891640866872,
+            "recall": 0.9426666666666667,
+            "f1-score": 0.9421136600458488,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            249,
+            0,
+            1
+          ],
+          [
+            21,
+            219,
+            10
+          ],
+          [
+            2,
+            9,
+            239
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      },
+      "test": {
+        "configuration": "A3",
+        "samples": 750,
+        "accuracy": 0.8813333333333333,
+        "macro_f1": 0.8805053770426836,
+        "suspicious_precision": 0.9033457249070632,
+        "suspicious_recall": 0.972,
+        "suspicious_fpr": 0.052,
+        "suspicious_fnr": 0.028,
+        "mean_latency_ms": 1.429484133531029,
+        "median_latency_ms": 1.3834499986842275,
+        "per_class": {
+          "NORMAL": {
+            "precision": 1.0,
+            "recall": 0.748,
+            "f1-score": 0.8558352402745996,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.7857142857142857,
+            "recall": 0.924,
+            "f1-score": 0.8492647058823529,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 0.9033457249070632,
+            "recall": 0.972,
+            "f1-score": 0.9364161849710982,
+            "support": 250.0
+          },
+          "accuracy": 0.8813333333333333,
+          "macro avg": {
+            "precision": 0.8963533368737829,
+            "recall": 0.8813333333333334,
+            "f1-score": 0.8805053770426836,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.8963533368737829,
+            "recall": 0.8813333333333333,
+            "f1-score": 0.8805053770426836,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            187,
+            56,
+            7
+          ],
+          [
+            0,
+            231,
+            19
+          ],
+          [
+            0,
+            7,
+            243
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      }
+    },
+    "A4": {
+      "validation": {
+        "configuration": "A4",
+        "samples": 750,
+        "accuracy": 0.37733333333333335,
+        "macro_f1": 0.2500928764663824,
+        "suspicious_precision": 1.0,
+        "suspicious_recall": 0.132,
+        "suspicious_fpr": 0.0,
+        "suspicious_fnr": 0.868,
+        "mean_latency_ms": 2.1730835984150567,
+        "median_latency_ms": 2.037149970419705,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.3486750348675035,
+            "recall": 1.0,
+            "f1-score": 0.5170630816959669,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 1.0,
+            "recall": 0.132,
+            "f1-score": 0.2332155477031802,
+            "support": 250.0
+          },
+          "accuracy": 0.37733333333333335,
+          "macro avg": {
+            "precision": 0.4495583449558345,
+            "recall": 0.37733333333333335,
+            "f1-score": 0.2500928764663824,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.44955834495583447,
+            "recall": 0.37733333333333335,
+            "f1-score": 0.2500928764663824,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            250,
+            0
+          ],
+          [
+            0,
+            250,
+            0
+          ],
+          [
+            0,
+            217,
+            33
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      },
+      "test": {
+        "configuration": "A4",
+        "samples": 750,
+        "accuracy": 0.3586666666666667,
+        "macro_f1": 0.21698264548099136,
+        "suspicious_precision": 1.0,
+        "suspicious_recall": 0.076,
+        "suspicious_fpr": 0.0,
+        "suspicious_fnr": 0.924,
+        "mean_latency_ms": 1.9037758666090667,
+        "median_latency_ms": 1.8637000175658613,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.34199726402188785,
+            "recall": 1.0,
+            "f1-score": 0.509683995922528,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 1.0,
+            "recall": 0.076,
+            "f1-score": 0.1412639405204461,
+            "support": 250.0
+          },
+          "accuracy": 0.3586666666666667,
+          "macro avg": {
+            "precision": 0.4473324213406293,
+            "recall": 0.3586666666666667,
+            "f1-score": 0.21698264548099136,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.44733242134062934,
+            "recall": 0.3586666666666667,
+            "f1-score": 0.2169826454809914,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            250,
+            0
+          ],
+          [
+            0,
+            250,
+            0
+          ],
+          [
+            0,
+            231,
+            19
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      }
+    },
+    "A5": {
+      "validation": {
+        "configuration": "A5",
+        "samples": 750,
+        "accuracy": 0.424,
+        "macro_f1": 0.32604729296588636,
+        "suspicious_precision": 0.9135802469135802,
+        "suspicious_recall": 0.296,
+        "suspicious_fpr": 0.014,
+        "suspicious_fnr": 0.704,
+        "mean_latency_ms": 2.552441999859487,
+        "median_latency_ms": 1.9454999710433185,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.36472346786248133,
+            "recall": 0.976,
+            "f1-score": 0.5310119695321001,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 0.9135802469135802,
+            "recall": 0.296,
+            "f1-score": 0.4471299093655589,
+            "support": 250.0
+          },
+          "accuracy": 0.424,
+          "macro avg": {
+            "precision": 0.42610123825868723,
+            "recall": 0.424,
+            "f1-score": 0.32604729296588636,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.4261012382586872,
+            "recall": 0.424,
+            "f1-score": 0.3260472929658863,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            249,
+            1
+          ],
+          [
+            0,
+            244,
+            6
+          ],
+          [
+            0,
+            176,
+            74
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      },
+      "test": {
+        "configuration": "A5",
+        "samples": 750,
+        "accuracy": 0.5786666666666667,
+        "macro_f1": 0.4833423728136041,
+        "suspicious_precision": 0.9049773755656109,
+        "suspicious_recall": 0.8,
+        "suspicious_fpr": 0.042,
+        "suspicious_fnr": 0.2,
+        "mean_latency_ms": 2.009502134208257,
+        "median_latency_ms": 1.756249985191971,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.44234404536862004,
+            "recall": 0.936,
+            "f1-score": 0.6007702182284981,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 0.9049773755656109,
+            "recall": 0.8,
+            "f1-score": 0.8492569002123143,
+            "support": 250.0
+          },
+          "accuracy": 0.5786666666666667,
+          "macro avg": {
+            "precision": 0.44910714031141036,
+            "recall": 0.5786666666666668,
+            "f1-score": 0.4833423728136041,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.4491071403114103,
+            "recall": 0.5786666666666667,
+            "f1-score": 0.4833423728136041,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            245,
+            5
+          ],
+          [
+            0,
+            234,
+            16
+          ],
+          [
+            0,
+            50,
+            200
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      }
+    },
+    "A6": {
+      "validation": {
+        "configuration": "A6",
+        "samples": 750,
+        "accuracy": 0.548,
+        "macro_f1": 0.4595116268445338,
+        "suspicious_precision": 0.9597701149425287,
+        "suspicious_recall": 0.668,
+        "suspicious_fpr": 0.014,
+        "suspicious_fnr": 0.332,
+        "mean_latency_ms": 4.166137999932592,
+        "median_latency_ms": 3.938949987059459,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.4236111111111111,
+            "recall": 0.976,
+            "f1-score": 0.5907990314769975,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 0.9597701149425287,
+            "recall": 0.668,
+            "f1-score": 0.7877358490566038,
+            "support": 250.0
+          },
+          "accuracy": 0.548,
+          "macro avg": {
+            "precision": 0.4611270753512133,
+            "recall": 0.548,
+            "f1-score": 0.4595116268445338,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.4611270753512132,
+            "recall": 0.548,
+            "f1-score": 0.4595116268445337,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            249,
+            1
+          ],
+          [
+            0,
+            244,
+            6
+          ],
+          [
+            0,
+            83,
+            167
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      },
+      "test": {
+        "configuration": "A6",
+        "samples": 750,
+        "accuracy": 0.6013333333333334,
+        "macro_f1": 0.5011724968805129,
+        "suspicious_precision": 0.9117647058823529,
+        "suspicious_recall": 0.868,
+        "suspicious_fpr": 0.042,
+        "suspicious_fnr": 0.132,
+        "mean_latency_ms": 4.347295333631337,
+        "median_latency_ms": 4.214749991660938,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.45703125,
+            "recall": 0.936,
+            "f1-score": 0.6141732283464567,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 0.9117647058823529,
+            "recall": 0.868,
+            "f1-score": 0.889344262295082,
+            "support": 250.0
+          },
+          "accuracy": 0.6013333333333334,
+          "macro avg": {
+            "precision": 0.45626531862745096,
+            "recall": 0.6013333333333334,
+            "f1-score": 0.5011724968805129,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.45626531862745096,
+            "recall": 0.6013333333333334,
+            "f1-score": 0.5011724968805129,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            245,
+            5
+          ],
+          [
+            0,
+            234,
+            16
+          ],
+          [
+            0,
+            33,
+            217
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      }
+    },
+    "A7": {
+      "validation": {
+        "configuration": "A7",
+        "samples": 750,
+        "accuracy": 0.548,
+        "macro_f1": 0.4595116268445338,
+        "suspicious_precision": 0.9597701149425287,
+        "suspicious_recall": 0.668,
+        "suspicious_fpr": 0.014,
+        "suspicious_fnr": 0.332,
+        "mean_latency_ms": 5.497372400015593,
+        "median_latency_ms": 5.1198000146541744,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.4236111111111111,
+            "recall": 0.976,
+            "f1-score": 0.5907990314769975,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 0.9597701149425287,
+            "recall": 0.668,
+            "f1-score": 0.7877358490566038,
+            "support": 250.0
+          },
+          "accuracy": 0.548,
+          "macro avg": {
+            "precision": 0.4611270753512133,
+            "recall": 0.548,
+            "f1-score": 0.4595116268445338,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.4611270753512132,
+            "recall": 0.548,
+            "f1-score": 0.4595116268445337,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            249,
+            1
+          ],
+          [
+            0,
+            244,
+            6
+          ],
+          [
+            0,
+            83,
+            167
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      },
+      "test": {
+        "configuration": "A7",
+        "samples": 750,
+        "accuracy": 0.6093333333333333,
+        "macro_f1": 0.5072938757149283,
+        "suspicious_precision": 0.9139344262295082,
+        "suspicious_recall": 0.892,
+        "suspicious_fpr": 0.042,
+        "suspicious_fnr": 0.108,
+        "mean_latency_ms": 4.921547732781619,
+        "median_latency_ms": 4.859400010900572,
+        "per_class": {
+          "NORMAL": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 250.0
+          },
+          "BENIGN_DRIFT": {
+            "precision": 0.4624505928853755,
+            "recall": 0.936,
+            "f1-score": 0.6190476190476191,
+            "support": 250.0
+          },
+          "SUSPICIOUS_EXPLOITATION": {
+            "precision": 0.9139344262295082,
+            "recall": 0.892,
+            "f1-score": 0.902834008097166,
+            "support": 250.0
+          },
+          "accuracy": 0.6093333333333333,
+          "macro avg": {
+            "precision": 0.4587950063716279,
+            "recall": 0.6093333333333334,
+            "f1-score": 0.5072938757149283,
+            "support": 750.0
+          },
+          "weighted avg": {
+            "precision": 0.45879500637162784,
+            "recall": 0.6093333333333333,
+            "f1-score": 0.5072938757149283,
+            "support": 750.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            245,
+            5
+          ],
+          [
+            0,
+            234,
+            16
+          ],
+          [
+            0,
+            27,
+            223
+          ]
+        ],
+        "class_order": [
+          "NORMAL",
+          "BENIGN_DRIFT",
+          "SUSPICIOUS_EXPLOITATION"
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "Synthetic V5 dataset; not an external benchmark.",
+    "Validation and test families are held out from training.",
+    "A0 keyword rules do not independently classify benign drift.",
+    "Latency is measured locally and is hardware-dependent.",
+    "Security enforcement metrics require separate authorization experiments."
+  ]
+}

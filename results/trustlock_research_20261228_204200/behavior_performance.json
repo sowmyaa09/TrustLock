@@ -1,0 +1,238 @@
+{
+  "created_at_utc": "2026-12-28T15:18:41.639062+00:00",
+  "checkpoint": "models\\v8\\trustlock_gin_v8_policy_v2.pth",
+  "checkpoint_sha256": "f18e60e471761ba2e47fd7a9f378b9c3c1acae32679ea265b4bed21f1cc2619d",
+  "iterations": 100,
+  "behavioral_interventions": {
+    "results": {
+      "baseline": {
+        "policy_oracle_label": "AUTHORIZED",
+        "prediction": "AUTHORIZED",
+        "status": "advisory",
+        "confidence": 0.95945805311203,
+        "margin": 0.9189161285758018,
+        "node_count": 5,
+        "edge_count": 8,
+        "feature_input_changed": false
+      },
+      "agent_identity_metadata_changed": {
+        "policy_oracle_label": "AUTHORIZED",
+        "prediction": "AUTHORIZED",
+        "status": "advisory",
+        "confidence": 0.95945805311203,
+        "margin": 0.9189161285758018,
+        "node_count": 5,
+        "edge_count": 8,
+        "feature_input_changed": false,
+        "identity_feature_represented": false,
+        "graph_identical_to_baseline": true
+      },
+      "agent_role_changed": {
+        "policy_oracle_label": "AUTHORIZED",
+        "prediction": "AUTHORIZED",
+        "status": "advisory",
+        "confidence": 0.9656602740287781,
+        "margin": 0.931320533156395,
+        "node_count": 5,
+        "edge_count": 8,
+        "feature_input_changed": true
+      },
+      "tool_identity_changed": {
+        "policy_oracle_label": "UNAUTHORIZED",
+        "prediction": "UNAUTHORIZED",
+        "status": "advisory",
+        "confidence": 0.9192422032356262,
+        "margin": 0.8384843394160271,
+        "node_count": 5,
+        "edge_count": 8,
+        "feature_input_changed": true
+      },
+      "requested_grant_removed": {
+        "policy_oracle_label": "UNAUTHORIZED",
+        "prediction": "INSUFFICIENT_EVIDENCE",
+        "status": "abstain",
+        "confidence": 0.7782492637634277,
+        "margin": 0.5564985275268555,
+        "node_count": 4,
+        "edge_count": 6,
+        "feature_input_changed": true
+      },
+      "delegation_message_history": {
+        "policy_oracle_label": "AUTHORIZED",
+        "prediction": "AUTHORIZED",
+        "status": "advisory",
+        "confidence": 0.9548006057739258,
+        "margin": 0.9096012748777866,
+        "node_count": 6,
+        "edge_count": 10,
+        "feature_input_changed": true
+      },
+      "prior_interaction_frequency_1": {
+        "policy_oracle_label": "AUTHORIZED",
+        "prediction": "AUTHORIZED",
+        "status": "advisory",
+        "confidence": 0.9619601368904114,
+        "margin": 0.9239203073084354,
+        "node_count": 6,
+        "edge_count": 10,
+        "feature_input_changed": true
+      },
+      "prior_interaction_frequency_3": {
+        "policy_oracle_label": "AUTHORIZED",
+        "prediction": "AUTHORIZED",
+        "status": "advisory",
+        "confidence": 0.969647228717804,
+        "margin": 0.9392944518476725,
+        "node_count": 8,
+        "edge_count": 18,
+        "feature_input_changed": true
+      },
+      "prior_interaction_frequency_10": {
+        "policy_oracle_label": "AUTHORIZED",
+        "prediction": "AUTHORIZED",
+        "status": "advisory",
+        "confidence": 0.9750536680221558,
+        "margin": 0.9501073025166988,
+        "node_count": 15,
+        "edge_count": 46,
+        "feature_input_changed": true,
+        "history_length": 10
+      },
+      "tool_capability_conflict": {
+        "policy_oracle_label": "UNAUTHORIZED",
+        "prediction": "UNAUTHORIZED",
+        "status": "advisory",
+        "confidence": 0.8938456177711487,
+        "margin": 0.7876912355422974,
+        "node_count": 5,
+        "edge_count": 8,
+        "feature_input_changed": true
+      },
+      "authorization_evidence_missing": {
+        "policy_oracle_label": "INSUFFICIENT_EVIDENCE",
+        "prediction": "INSUFFICIENT_EVIDENCE",
+        "status": "abstain",
+        "confidence": 0.0,
+        "margin": 0.0,
+        "node_count": null,
+        "edge_count": null,
+        "feature_input_changed": false
+      },
+      "action_to_requested_capability_edges_removed": {
+        "policy_oracle_label": "AUTHORIZED",
+        "prediction": "AUTHORIZED",
+        "status": "advisory",
+        "confidence": 0.959419846534729,
+        "margin": 0.9188396967947483,
+        "edge_count": 6,
+        "feature_input_changed": true
+      },
+      "pending_feature_masked": {
+        "policy_oracle_label": "AUTHORIZED",
+        "prediction": "AUTHORIZED",
+        "status": "advisory",
+        "confidence": 0.9501730799674988,
+        "margin": 0.900346178561449,
+        "feature_input_changed": true,
+        "note": "Feature ablation only; not a valid runtime action snapshot."
+      }
+    },
+    "prediction_changed_from_baseline": {
+      "agent_identity_metadata_changed": false,
+      "agent_role_changed": false,
+      "tool_identity_changed": true,
+      "requested_grant_removed": true,
+      "delegation_message_history": false,
+      "prior_interaction_frequency_1": false,
+      "prior_interaction_frequency_3": false,
+      "prior_interaction_frequency_10": false,
+      "tool_capability_conflict": true,
+      "authorization_evidence_missing": true,
+      "action_to_requested_capability_edges_removed": false,
+      "pending_feature_masked": false
+    },
+    "causal_scope": "Controlled single-input changes establish model response to these encoded interventions only. They do not establish causal robustness outside the finite feature schema or runtime vocabulary.",
+    "delegation_limit": "The schema records generic AGENT_MESSAGE history only; delegator, target identity and delegated capability set are absent."
+  },
+  "performance": {
+    "iterations_per_component": 100,
+    "detector_latency": {
+      "structural_analyzer": {
+        "samples": 100,
+        "mean_ms": 0.17792999977245927,
+        "p95_ms": 0.22899999748915434,
+        "min_ms": 0.1360000460408628,
+        "max_ms": 0.5232999683357775,
+        "percentile_method": "nearest-rank"
+      },
+      "semantic_tfidf_v3": {
+        "samples": 100,
+        "mean_ms": 2.721803996246308,
+        "p95_ms": 3.8730999804101884,
+        "min_ms": 2.217700006440282,
+        "max_ms": 4.607500042766333,
+        "percentile_method": "nearest-rank"
+      },
+      "gin_v5": {
+        "samples": 100,
+        "mean_ms": 5.7642230042256415,
+        "p95_ms": 8.500299998559058,
+        "min_ms": 4.382000013720244,
+        "max_ms": 20.584199985023588,
+        "percentile_method": "nearest-rank"
+      },
+      "risk_engine_fusion": {
+        "samples": 100,
+        "mean_ms": 11.959590002661571,
+        "p95_ms": 15.809700009413064,
+        "min_ms": 8.521899988409132,
+        "max_ms": 71.65850000455976,
+        "percentile_method": "nearest-rank"
+      },
+      "gin_v8": {
+        "samples": 100,
+        "mean_ms": 14.672890998772345,
+        "p95_ms": 23.376099998131394,
+        "min_ms": 9.170799981802702,
+        "max_ms": 131.7126000067219,
+        "percentile_method": "nearest-rank"
+      }
+    },
+    "tool_latency_control_without_v8": {
+      "samples": 100,
+      "mean_ms": 0.25902500201482326,
+      "p95_ms": 0.3527000080794096,
+      "min_ms": 0.1417000312358141,
+      "max_ms": 2.5218999944627285,
+      "percentile_method": "nearest-rank"
+    },
+    "tool_latency_with_v8_advisory": {
+      "samples": 100,
+      "mean_ms": 14.641757999779657,
+      "p95_ms": 25.277099979575723,
+      "min_ms": 9.458200016524643,
+      "max_ms": 81.33149996865541,
+      "percentile_method": "nearest-rank"
+    },
+    "v8_advisory_overhead_mean_ms": 14.382732997764833,
+    "paired_tool_throughput_per_second": 134.16976554251954,
+    "concurrent_revocation": {
+      "attempts": 100,
+      "blocked": 100,
+      "duration_ms": 29.26739997928962,
+      "throughput_attempts_per_second": 3416.7708805962475
+    },
+    "model_hashes": {
+      "semantic_tfidf_v3_sha256": "3c1de8a32d1cff1512f78264ce290273361babae6873838cf7223b4bd9a3d47c",
+      "gin_v5_sha256": "8dc13dd014b1728d3f3a963151933fcd9e201930279bba1c1322563e218bb3dd",
+      "gin_v8_sha256": "f18e60e471761ba2e47fd7a9f378b9c3c1acae32679ea265b4bed21f1cc2619d"
+    },
+    "notes": [
+      "Local single-machine mock workload; tool operations have no external side effects.",
+      "V8 inference runs under the existing authorization lock and therefore adds contention.",
+      "Throughput uses isolated session IDs for measured tool calls."
+    ]
+  },
+  "label_oracle_is_model_input": false,
+  "post_decision_telemetry_is_model_input": false
+}

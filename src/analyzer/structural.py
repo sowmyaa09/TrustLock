@@ -10,7 +10,11 @@ from typing import List, Dict, Any, Tuple, Set, Optional
 
 from pydantic import BaseModel, Field
 
-from src.telemetry.schema import TelemetryEvent, OperationType
+from src.telemetry.schema import (
+    TelemetryEvent,
+    OperationType,
+    validate_telemetry_event,
+)
 
 
 class StructuralAnalysisResult(BaseModel):
@@ -101,8 +105,24 @@ class StructuralAnalyzer:
         nodes: Set[str] = set()
         edges: List[Tuple[str, str]] = []
         edge_counts: Dict[Tuple[str, str], int] = {}
+        session_id = None
 
-        for event in events:
+        if not isinstance(events, (list, tuple)):
+            raise TypeError("events must be a list or tuple of TelemetryEvent values.")
+
+        for index, event in enumerate(events):
+            try:
+                validate_telemetry_event(event)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(
+                    f"Invalid telemetry event at index {index}: {exc}"
+                ) from exc
+            if session_id is None:
+                session_id = event.session_id
+            elif event.session_id != session_id:
+                raise ValueError(
+                    f"Mixed session IDs in structural input at event index {index}."
+                )
 
             nodes.add(event.agent_id)
 

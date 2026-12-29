@@ -30,8 +30,17 @@ backups/
 
 # Generated datasets
 dataset/clean_v1/
+dataset/clean_v7/
 dataset/expanded/
 dataset/experimental_v2/
+
+# Generated benchmark and validation outputs
+results/
+
+# Generated graph exports; existing tracked exports remain tracked
+dataset/graphs/*.graphml
+dataset/graphs/*.json
+dataset/graphs/*.png
 
 # Model checkpoints and generated model artifacts
 models/*.pth
@@ -40,6 +49,9 @@ models/*.joblib
 
 # Required runtime models
 !models/trustlock_gin_clean_v1.pth
+!models/trustlock_gin_clean_v5.pth
+!models/trustlock_gin_clean_v6.pth
+!models/trustlock_gin_clean_v7.pth
 !models/trustlock_tfidf_clean_v1.joblib
 !models/trustlock_gin_clean_v4_11d.pth
 !models/trustlock_tfidf_clean_v3.joblib

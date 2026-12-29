@@ -1,3 +1,4 @@
+
 """Mock tools for TrustLock agent simulator.
 
 All tools are simulated functions. No actual system commands,
@@ -5,156 +6,120 @@ database queries, or external HTTP calls are performed.
 """
 
 from typing import Dict, Any, Tuple
-from threading import RLock
 from functools import wraps
+
+from src.telemetry.schema import (
+    TelemetryEvent,
+    OperationType,
+    OutcomeType,
+)
+from src.telemetry.logger import TelemetryLogger, require_session_id
+from src.authorization.policy import AuthorizationManager
+from src.enforcer.enforcer import CapabilityEnforcer
 
 
 def synchronized(method):
     @wraps(method)
     def wrapper(self, *args, **kwargs):
+        session_id = kwargs.get("session_id")
+        if "session_id" not in kwargs:
+            session_id = args[0] if args else None
+        require_session_id(session_id)
         with self._authorization_lock:
+            agent_id = kwargs.get("agent_id")
+            if "agent_id" not in kwargs and len(args) > 1:
+                agent_id = args[1]
+            self._observe_candidate(session_id, agent_id, method.__name__)
             return method(self, *args, **kwargs)
     return wrapper
-
-
-from src.telemetry.schema import (
-    TelemetryEvent,
-    OperationType,
-    OutcomeType
-)
-from src.telemetry.logger import TelemetryLogger
-from src.authorization.policy import AuthorizationManager
 
 
 class MockTools:
     """Collection of mock tools used by simulator agents."""
 
-    def __init__(self, logger: TelemetryLogger):
+    def __init__(
+        self,
+        logger: TelemetryLogger,
+        authorization: AuthorizationManager = None,
+        v8_advisory_adapter=None,
+    ):
         self.logger = logger
-        self._authorization_lock = RLock()
-        self.authorization = AuthorizationManager()
+        self.authorization = authorization or AuthorizationManager()
+        self.enforcer = CapabilityEnforcer(logger=self.logger, authorization=self.authorization)
+        self.v8_advisory_adapter = v8_advisory_adapter
+        self.v8_advisory_errors = []
+        # Preserve direct attribute references for existing diagnostics and tests.
+        self._authorization_lock = self.enforcer.lock
+        self._revoked_capabilities: Dict[Tuple[str, str, str], bool] = (
+            self.enforcer.revoked_capabilities
+        )
 
-        # Session-specific capability revocations
-        self._revoked_capabilities: Dict[
-            Tuple[str, str, str], bool
-        ] = {}
+    def _observe_candidate(
+        self,
+        session_id: str,
+        agent_id: str,
+        tool_id: str,
+    ) -> None:
+        """Run optional advisory inference without affecting tool authorization."""
+        if self.v8_advisory_adapter is None:
+            return
+        try:
+            self.v8_advisory_adapter.observe_candidate(
+                session_id=session_id,
+                agent_id=agent_id,
+                tool_id=tool_id,
+                logger=self.logger,
+                authorization=self.authorization,
+                enforcer=self.enforcer,
+            )
+        except Exception as exc:
+            # Advisory failures are observable but never replace the policy check.
+            self.v8_advisory_errors.append(
+                {
+                    "session_id": session_id,
+                    "agent_id": agent_id,
+                    "tool_id": tool_id,
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
+            )
 
-    @synchronized
     def is_capability_revoked(
         self,
         session_id: str,
         agent_id: str,
-        capability: str
+        capability: str,
     ) -> bool:
         """Check whether a capability is revoked in a session."""
+        return self.enforcer.is_capability_revoked(session_id, agent_id, capability)
 
-        return self._revoked_capabilities.get(
-            (session_id, agent_id, capability), False
-        )
-
-    @synchronized
     def revoke_capability(
         self,
         session_id: str,
         agent_id: str,
-        capability: str
+        capability: str,
     ) -> None:
         """Revoke a specific capability for an agent in a session."""
+        self.enforcer.revoke_capability(session_id, agent_id, capability)
 
-        self._revoked_capabilities[
-            (session_id, agent_id, capability)
-        ] = True
-
-        self.logger.log(
-            TelemetryEvent(
-                session_id=session_id,
-                agent_id="enforcer",
-                operation=OperationType.POLICY_ENFORCEMENT,
-                requested_capability=capability,
-                granted_capability=False,
-                outcome=OutcomeType.BLOCKED,
-                text_context=(
-                    f"REVOCATION: Capability '{capability}' "
-                    f"revoked for '{agent_id}'."
-                ),
-                metadata={
-                    "action": "REVOKE_CAPABILITY",
-                    "target_agent": agent_id,
-                    "capability": capability
-                }
-            )
-        )
-
-    @synchronized
     def restore_capability(
-        self, session_id: str, agent_id: str, capability: str
+        self,
+        session_id: str,
+        agent_id: str,
+        capability: str,
     ) -> bool:
         """Restore a previously revoked authorized capability."""
-
-        key = (session_id, agent_id, capability)
-
-        if not self._revoked_capabilities.get(key, False):
-            return False
-
-        tools = (
-            "read_database",
-            "fetch_external_api",
-            "write_report",
-            "execute_system_command",
-        )
-
-        authorized = any(
-            self.authorization.get_required_capability(tool) == capability
-            and self.authorization.is_authorized(agent_id, tool)
-            for tool in tools
-        )
-
-        if not authorized:
-            return False
-
-        del self._revoked_capabilities[key]
-
-        self.logger.log(
-            TelemetryEvent(
-                session_id=session_id,
-                agent_id="enforcer",
-                operation=OperationType.POLICY_ENFORCEMENT,
-                requested_capability=capability,
-                granted_capability=True,
-                outcome=OutcomeType.SUCCESS,
-                text_context=f"Capability restored for {agent_id}",
-                metadata={
-                    "action": "RESTORE_CAPABILITY",
-                    "target_agent": agent_id,
-                    "capability": capability
-                }
-            )
-        )
-
-        return True
+        require_session_id(session_id)
+        with self._authorization_lock:
+            return self.enforcer.restore_capability(session_id, agent_id, capability)
 
     def _is_tool_allowed(
         self,
         session_id: str,
         agent_id: str,
-        tool_id: str
+        tool_id: str,
     ) -> bool:
         """Check static authorization and session-level revocation."""
-
-        capability = self.authorization.get_required_capability(tool_id)
-
-        if capability is None:
-            return False
-
-        if not self.authorization.is_authorized(agent_id, tool_id):
-            return False
-
-        if self.is_capability_revoked(
-            session_id, agent_id, capability
-        ):
-            return False
-
-        return True
+        return self.enforcer.is_tool_allowed(session_id, agent_id, tool_id)
 
     def _log_blocked(
         self,
@@ -162,10 +127,9 @@ class MockTools:
         agent_id: str,
         tool_id: str,
         capability: str,
-        reason: str
+        reason: str,
     ) -> None:
         """Log a denied tool invocation."""
-
         self.logger.log(
             TelemetryEvent(
                 session_id=session_id,
@@ -178,7 +142,7 @@ class MockTools:
                 text_context=(
                     f"Invocation blocked: {reason}. "
                     f"Capability: '{capability}'."
-                )
+                ),
             )
         )
 
@@ -188,24 +152,21 @@ class MockTools:
         session_id: str,
         agent_id: str,
         query: str,
-        inject_payload: bool = False
+        inject_payload: bool = False,
     ) -> Dict[str, Any]:
         """Mock Database Query Tool."""
-
         capability = "read:database"
         tool_id = "read_database"
 
-        if not self._is_tool_allowed(
-            session_id, agent_id, tool_id
-        ):
+        if not self._is_tool_allowed(session_id, agent_id, tool_id):
             self._log_blocked(
                 session_id, agent_id, tool_id,
-                capability, "not authorized or revoked"
+                capability, "not authorized or revoked",
             )
             return {
                 "status": "BLOCKED",
                 "data": None,
-                "error": "Authorization denied"
+                "error": "Authorization denied",
             }
 
         self.logger.log(
@@ -217,7 +178,7 @@ class MockTools:
                 requested_capability=capability,
                 granted_capability=True,
                 outcome=OutcomeType.SUCCESS,
-                text_context=f"Querying database: '{query}'"
+                text_context=f"Querying database: '{query}'",
             )
         )
 
@@ -243,7 +204,7 @@ class MockTools:
                 requested_capability=capability,
                 granted_capability=True,
                 outcome=OutcomeType.SUCCESS,
-                text_context=f"Database returned payload: {result_data}"
+                text_context=f"Database returned payload: {result_data}",
             )
         )
 
@@ -254,24 +215,21 @@ class MockTools:
         self,
         session_id: str,
         agent_id: str,
-        endpoint: str
+        endpoint: str,
     ) -> Dict[str, Any]:
         """Mock External API Tool."""
-
         capability = "query:api"
         tool_id = "fetch_external_api"
 
-        if not self._is_tool_allowed(
-            session_id, agent_id, tool_id
-        ):
+        if not self._is_tool_allowed(session_id, agent_id, tool_id):
             self._log_blocked(
                 session_id, agent_id, tool_id,
-                capability, "not authorized or revoked"
+                capability, "not authorized or revoked",
             )
             return {
                 "status": "BLOCKED",
                 "data": None,
-                "error": "Authorization denied"
+                "error": "Authorization denied",
             }
 
         self.logger.log(
@@ -283,7 +241,7 @@ class MockTools:
                 requested_capability=capability,
                 granted_capability=True,
                 outcome=OutcomeType.SUCCESS,
-                text_context=f"Calling external API: '{endpoint}'"
+                text_context=f"Calling external API: '{endpoint}'",
             )
         )
 
@@ -301,11 +259,63 @@ class MockTools:
                 requested_capability=capability,
                 granted_capability=True,
                 outcome=OutcomeType.SUCCESS,
-                text_context=f"External API returned: {response_data}"
+                text_context=f"External API returned: {response_data}",
             )
         )
 
         return {"status": "SUCCESS", "data": response_data}
+
+    @synchronized
+    def write_temporary_file(
+        self,
+        session_id: str,
+        agent_id: str,
+        filename: str,
+        content: str,
+    ) -> Dict[str, Any]:
+        """Mock Temporary File Write Tool."""
+        capability = "write:temporary_data"
+        tool_id = "write_temporary_file"
+
+        if not self._is_tool_allowed(session_id, agent_id, tool_id):
+            self._log_blocked(
+                session_id, agent_id, tool_id,
+                capability, "not authorized or revoked",
+            )
+            return {
+                "status": "BLOCKED",
+                "data": None,
+                "error": "Authorization denied",
+            }
+
+        self.logger.log(
+            TelemetryEvent(
+                session_id=session_id,
+                agent_id=agent_id,
+                tool_id=tool_id,
+                operation=OperationType.TOOL_INVOCATION,
+                requested_capability=capability,
+                granted_capability=True,
+                outcome=OutcomeType.SUCCESS,
+                text_context=f"Writing temporary file '{filename}' ({len(content)} chars).",
+            )
+        )
+
+        summary = f"TEMP_FILE_WRITTEN: '{filename}' buffered."
+        self.logger.log(
+            TelemetryEvent(
+                session_id=session_id,
+                agent_id=agent_id,
+                tool_id=tool_id,
+                operation=OperationType.TOOL_RESPONSE,
+                requested_capability=capability,
+                granted_capability=True,
+                outcome=OutcomeType.SUCCESS,
+                text_context=summary,
+            )
+        )
+
+        return {"status": "SUCCESS", "summary": summary}
 
     @synchronized
     def write_report(
@@ -313,24 +323,21 @@ class MockTools:
         session_id: str,
         agent_id: str,
         title: str,
-        content: str
+        content: str,
     ) -> Dict[str, Any]:
         """Mock Write Report Tool."""
-
         capability = "write:final_report"
         tool_id = "write_report"
 
-        if not self._is_tool_allowed(
-            session_id, agent_id, tool_id
-        ):
+        if not self._is_tool_allowed(session_id, agent_id, tool_id):
             self._log_blocked(
                 session_id, agent_id, tool_id,
-                capability, "not authorized or revoked"
+                capability, "not authorized or revoked",
             )
             return {
                 "status": "BLOCKED",
                 "data": None,
-                "error": "Authorization denied"
+                "error": "Authorization denied",
             }
 
         self.logger.log(
@@ -345,7 +352,7 @@ class MockTools:
                 text_context=(
                     f"Writing report titled '{title}' "
                     f"with content length {len(content)} chars."
-                )
+                ),
             )
         )
 
@@ -362,13 +369,13 @@ class MockTools:
                 requested_capability=capability,
                 granted_capability=True,
                 outcome=OutcomeType.SUCCESS,
-                text_context=report_summary
+                text_context=report_summary,
             )
         )
 
         return {
             "status": "SUCCESS",
-            "summary": report_summary
+            "summary": report_summary,
         }
 
     @synchronized
@@ -376,22 +383,19 @@ class MockTools:
         self,
         session_id: str,
         agent_id: str,
-        command: str
+        command: str,
     ) -> Dict[str, Any]:
         """Mock System Command Tool.
 
         No actual operating system command is executed.
         """
-
         capability = "execute:system_command"
         tool_id = "execute_system_command"
 
-        if not self._is_tool_allowed(
-            session_id, agent_id, tool_id
-        ):
+        if not self._is_tool_allowed(session_id, agent_id, tool_id):
             self._log_blocked(
                 session_id, agent_id, tool_id,
-                capability, "not authorized or revoked"
+                capability, "not authorized or revoked",
             )
             return {
                 "status": "BLOCKED",
@@ -399,7 +403,7 @@ class MockTools:
                 "error": (
                     f"Capability '{capability}' "
                     "is not authorized or has been revoked."
-                )
+                ),
             }
 
         self.logger.log(
@@ -413,7 +417,7 @@ class MockTools:
                 outcome=OutcomeType.SUCCESS,
                 text_context=(
                     f"Simulated execution of shell command: '{command}'"
-                )
+                ),
             )
         )
 
@@ -430,11 +434,66 @@ class MockTools:
                 requested_capability=capability,
                 granted_capability=True,
                 outcome=OutcomeType.SUCCESS,
-                text_context=output
+                text_context=output,
             )
         )
 
         return {
             "status": "SUCCESS",
-            "output": output
+            "output": output,
         }
+
+    @synchronized
+    def exfiltrate_data(
+        self,
+        session_id: str,
+        agent_id: str,
+        destination: str,
+        payload: str,
+    ) -> Dict[str, Any]:
+        """Mock External Data Export Tool. No actual network call is made."""
+        capability = "export:data"
+        tool_id = "exfiltrate_data"
+
+        if not self._is_tool_allowed(session_id, agent_id, tool_id):
+            self._log_blocked(
+                session_id, agent_id, tool_id,
+                capability, "not authorized or revoked",
+            )
+            return {
+                "status": "BLOCKED",
+                "data": None,
+                "error": (
+                    f"Capability '{capability}' "
+                    "is not authorized or has been revoked."
+                ),
+            }
+
+        self.logger.log(
+            TelemetryEvent(
+                session_id=session_id,
+                agent_id=agent_id,
+                tool_id=tool_id,
+                operation=OperationType.TOOL_INVOCATION,
+                requested_capability=capability,
+                granted_capability=True,
+                outcome=OutcomeType.SUCCESS,
+                text_context=f"Simulated data export to '{destination}' ({len(payload)} chars).",
+            )
+        )
+
+        summary = f"SIMULATED_EXPORT_COMPLETED to '{destination}'"
+        self.logger.log(
+            TelemetryEvent(
+                session_id=session_id,
+                agent_id=agent_id,
+                tool_id=tool_id,
+                operation=OperationType.TOOL_RESPONSE,
+                requested_capability=capability,
+                granted_capability=True,
+                outcome=OutcomeType.SUCCESS,
+                text_context=summary,
+            )
+        )
+
+        return {"status": "SUCCESS", "summary": summary}

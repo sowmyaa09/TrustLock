@@ -1,0 +1,7 @@
+{
+  "models/trustlock_gin_clean_v5.pth": "8dc13dd014b1728d3f3a963151933fcd9e201930279bba1c1322563e218bb3dd",
+  "models/trustlock_gin_clean_v7.pth": "9428c6628b475cfefcf921b71913b07f9ba85466d949a4269f7993291c431f34",
+  "models/trustlock_tfidf_clean_v3.joblib": "3c1de8a32d1cff1512f78264ce290273361babae6873838cf7223b4bd9a3d47c",
+  "models/trustlock_gin_clean_v4_11d.pth": "5721404d19f8f68aa5d58180e2a352102d2c07989450c50df77040c9758f3dfa",
+  "models/trustlock_gin_clean_v6.pth": "74e5219024ba1d9bf1306bd85c6a756e4bb2eb622fe4f3d1d3f09e1f97f0a8e6"
+}

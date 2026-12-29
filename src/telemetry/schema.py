@@ -70,3 +70,50 @@ class TelemetryEvent(BaseModel):
         default_factory=dict,
         description="Additional metrics, graph transition tags, or risk scores",
     )
+
+
+def validate_telemetry_event(event: Any) -> TelemetryEvent:
+    """Validate event fields and identity-bearing metadata at trust boundaries."""
+    if not isinstance(event, TelemetryEvent):
+        raise TypeError("event must be a TelemetryEvent.")
+
+    TelemetryEvent.model_validate(
+        {
+            name: getattr(event, name)
+            for name in TelemetryEvent.model_fields
+        },
+        strict=True,
+    )
+
+    try:
+        timestamp = datetime.fromisoformat(event.timestamp.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("timestamp must be a valid ISO-8601 value.") from exc
+    if timestamp.utcoffset() is None:
+        raise ValueError("timestamp must include a timezone.")
+    if event.monotonic_ns < 0:
+        raise ValueError("monotonic_ns must not be negative.")
+
+    for field_name in ("session_id", "agent_id"):
+        value = getattr(event, field_name)
+        if not value.strip():
+            raise ValueError(f"{field_name} must be a non-empty, non-whitespace string.")
+
+    for field_name in ("parent_agent", "tool_id", "requested_capability"):
+        value = getattr(event, field_name)
+        if value is not None and not value.strip():
+            raise ValueError(f"{field_name} must not be empty or whitespace-only.")
+
+    target_agent = event.metadata.get("target_agent")
+    if target_agent is not None and (
+        not isinstance(target_agent, str) or not target_agent.strip()
+    ):
+        raise ValueError("metadata.target_agent must be a non-empty string when provided.")
+
+    if (
+        "delegation_authorized" in event.metadata
+        and not isinstance(event.metadata["delegation_authorized"], bool)
+    ):
+        raise ValueError("metadata.delegation_authorized must be a boolean.")
+
+    return event

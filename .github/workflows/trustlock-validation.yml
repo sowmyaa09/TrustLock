@@ -1,0 +1,89 @@
+name: TrustLock validation
+
+on:
+  push:
+    branches:
+      - main
+      - "work/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: trustlock-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Check dependency consistency
+        run: python -m pip check
+      - name: Compile project and tests
+        run: python -m compileall -q src tests benchmark_import/src
+      - name: Run unit and regression tests
+        run: python -m unittest discover -s tests -v
+      - name: Smoke-test dashboard imports
+        run: python -c "import app"
+      - name: Validate end-to-end Scenario A, B and C on default V5 runtime
+        run: |
+          if [ -f models/trustlock_gin_clean_v5.pth ] && [ -f models/trustlock_tfidf_clean_v3.joblib ]; then
+            python -m src.scenarios.validate_end_to_end
+          else
+            echo "SKIPPED: required default V5 GIN and/or V3 semantic artifact is missing. No default-runtime end-to-end scenario result is claimed."
+          fi
+      - name: Generate isolated V7 integration dataset (if absent)
+        run: |
+          if [ ! -f dataset/clean_v7/processed/trustlock_graph_dataset.json ]; then
+            python -m src.dataset.generate_v7 --traces-per-class 120
+          fi
+      - name: Audit V7 raw telemetry, graph reconstruction and shortcuts
+        run: python -m src.ml.audit_v7 --output results/v7_integrity_audit_ci.json
+      - name: Train temporary V7 integration checkpoint (if absent)
+        run: |
+          if [ ! -f models/trustlock_gin_clean_v7.pth ]; then
+            python -m src.ml.train_v7 --epochs 30 --patience 5 --audit results/v7_integrity_audit_ci.json
+          fi
+      - name: Smoke-test V7 inference through RiskEngine
+        run: python -m src.ml.smoke_v7
+      - name: Execute V7 A0-A7 ablation
+        run: python -m src.ml.run_ablation_v7
+      - name: Extract pinned AgentDojo injection-task descriptions (static, no agent execution)
+        run: python -m benchmark_import.src.datasets.agentdojo_loader
+      - name: Evaluate fixed TrustLock models on original InjecAgent attack records
+        run: |
+          set -o pipefail
+          mkdir -p results/benchmark
+          python -m benchmark_import.src.scenarios.eval_injecagent_attack_only --output-dir results/benchmark/injecagent_ci | tee results/benchmark/injecagent_attack_only_audit.txt
+      - name: Upload V7 integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trustlock-v7-ci-evidence
+          path: |
+            results/v7_integrity_audit_ci.json
+            results/scenario_end_to_end_validation*.json
+            results/ablation_v7_*/
+            models/trustlock_gin_clean_v7.pth
+            models/trustlock_gin_clean_v7_evaluation.json
+            results/benchmark/agentdojo_injection_tasks.jsonl
+            results/benchmark/injecagent_attack_only_audit.txt
+            results/benchmark/injecagent_ci/injecagent_attack_only_metrics.json
+          if-no-files-found: warn
+          retention-days: 14

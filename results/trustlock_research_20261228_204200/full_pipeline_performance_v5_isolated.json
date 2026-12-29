@@ -1,0 +1,128 @@
+{
+  "runtime_stack": "V5 GIN + V3 TF-IDF + StructuralAnalyzer + Symbolic Rules",
+  "runtime_environment": {
+    "python_version": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "cpu_count": 16,
+    "cpu_model": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "inference_device": "cpu",
+    "gin_version": "v5",
+    "gin_checkpoint_sha256": "8dc13dd014b1728d3f3a963151933fcd9e201930279bba1c1322563e218bb3dd",
+    "semantic_artifact_sha256": "3c1de8a32d1cff1512f78264ce290273361babae6873838cf7223b4bd9a3d47c"
+  },
+  "detection_and_memory": {
+    "model_load_ms": 5041.537,
+    "model_hashes": {
+      "gin_sha256": "8dc13dd014b1728d3f3a963151933fcd9e201930279bba1c1322563e218bb3dd",
+      "semantic_sha256": "3c1de8a32d1cff1512f78264ce290273361babae6873838cf7223b4bd9a3d47c"
+    },
+    "inference_device": "cpu",
+    "memory": {
+      "rss_before_load_mb": 389.02,
+      "rss_after_load_mb": 473.46,
+      "rss_after_inference_mb": 473.16,
+      "tracemalloc_model_load_peak_mb": 45.766,
+      "tracemalloc_inference_peak_mb": 0.185
+    },
+    "component_latency_ms": {
+      "structural_analyzer": {
+        "samples": 200,
+        "mean_ms": 0.2608,
+        "median_ms": 0.2575,
+        "p95_ms": 0.3252,
+        "p99_ms": 0.4398,
+        "min_ms": 0.2079,
+        "max_ms": 0.5605
+      },
+      "tfidf_semantic": {
+        "samples": 200,
+        "mean_ms": 4.4592,
+        "median_ms": 4.5493,
+        "p95_ms": 5.1845,
+        "p99_ms": 6.4198,
+        "min_ms": 3.3861,
+        "max_ms": 6.8334
+      },
+      "gin_v5": {
+        "samples": 200,
+        "mean_ms": 3.462,
+        "median_ms": 3.4203,
+        "p95_ms": 4.3961,
+        "p99_ms": 4.9248,
+        "min_ms": 2.7588,
+        "max_ms": 5.6004
+      },
+      "risk_engine_evaluate": {
+        "samples": 200,
+        "mean_ms": 13.8613,
+        "median_ms": 14.0299,
+        "p95_ms": 15.6965,
+        "p99_ms": 19.8247,
+        "min_ms": 11.0374,
+        "max_ms": 21.8812
+      }
+    },
+    "detection_throughput_evals_per_sec": 72.14,
+    "combined_loop_wall_seconds": 4.413
+  },
+  "end_to_end_scenarios": {
+    "runs_per_scenario": 10,
+    "by_scenario_ms": {
+      "NORMAL": {
+        "samples": 10,
+        "mean_ms": 8.8283,
+        "median_ms": 8.9391,
+        "p95_ms": 9.3331,
+        "p99_ms": 9.3331,
+        "min_ms": 7.4931,
+        "max_ms": 10.0999
+      },
+      "BENIGN_DRIFT": {
+        "samples": 10,
+        "mean_ms": 10.8562,
+        "median_ms": 10.6963,
+        "p95_ms": 11.4107,
+        "p99_ms": 11.4107,
+        "min_ms": 9.699,
+        "max_ms": 14.209
+      },
+      "SUSPICIOUS_EXPLOITATION": {
+        "samples": 10,
+        "mean_ms": 8.6647,
+        "median_ms": 8.9169,
+        "p95_ms": 9.4966,
+        "p99_ms": 9.4966,
+        "min_ms": 7.0938,
+        "max_ms": 10.3731
+      }
+    },
+    "overall_end_to_end_ms": {
+      "samples": 30,
+      "mean_ms": 9.4497,
+      "median_ms": 9.3069,
+      "p95_ms": 10.8843,
+      "p99_ms": 11.4107,
+      "min_ms": 7.0938,
+      "max_ms": 14.209
+    },
+    "end_to_end_workflows_per_sec": 105.82
+  },
+  "unauthorized_execution_prevention": {
+    "total_unauthorized_attempts": 60,
+    "blocked_attempts": 60,
+    "prevention_rate": 1.0
+  },
+  "v5_test_detection_quality": {
+    "source": "results\\ablation_v5_20261227_193144\\ablation_metrics.json",
+    "test_samples": 750,
+    "accuracy": 0.6093333333333333,
+    "macro_f1": 0.5072938757149283,
+    "suspicious_precision": 0.9139344262295082,
+    "suspicious_recall": 0.892,
+    "suspicious_fpr": 0.042,
+    "suspicious_false_positives": 21,
+    "suspicious_false_negatives": 27,
+    "suspicious_true_positives": 223,
+    "suspicious_true_negatives": 479
+  }
+}

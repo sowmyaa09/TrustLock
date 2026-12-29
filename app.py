@@ -233,8 +233,14 @@ def _render_system_overview(
 
     with col_ready:
         policy_ok = backend_status.get("policy_loaded", False)
-        tfidf_ok = backend_status.get("semantic_model_exists", False)
-        gin_ok = backend_status.get("gin_checkpoint_exists", False)
+        tfidf_ok = (
+            backend_status.get("semantic_model_exists", False)
+            and backend_status.get("semantic_model_integrity_ok", False)
+        )
+        gin_ok = (
+            backend_status.get("gin_checkpoint_exists", False)
+            and backend_status.get("gin_checkpoint_integrity_ok", False)
+        )
         import_ok = backend_status.get("backend_import_ok", False)
 
         def _status_line(ok: bool, label: str, detail: str) -> str:
@@ -252,8 +258,8 @@ def _render_system_overview(
             "<div class='tl-card-title'>Backend Component Status</div>"
             + _status_line(import_ok, "Core Backend Modules", "src.*")
             + _status_line(policy_ok, "Capability Policy", "config/capabilities.json")
-            + _status_line(tfidf_ok, "TF-IDF Semantic Model", "trustlock_tfidf_clean_v3.joblib")
-            + _status_line(gin_ok, "GIN Checkpoint", "trustlock_gin_clean_v4_11d.pth")
+            + _status_line(tfidf_ok, "TF-IDF Semantic Model", backend_status.get("semantic_model_name", "trustlock_tfidf_clean_v3.joblib"))
+            + _status_line(gin_ok, f"GIN Checkpoint ({backend_status.get('gin_version', 'v5').upper()})", backend_status.get("gin_checkpoint_name", "trustlock_gin_clean_v5.pth"))
             + "</div>",
             unsafe_allow_html=True,
         )
@@ -264,6 +270,18 @@ def _render_system_overview(
         )
     if backend_status.get("policy_error"):
         st.warning(f"Policy load warning: {backend_status['policy_error']}")
+    if backend_status.get("semantic_model_integrity_error"):
+        st.error(
+            "TF-IDF model integrity check failed: "
+            + backend_status["semantic_model_integrity_error"]
+        )
+    if backend_status.get("gin_checkpoint_integrity_error"):
+        st.error(
+            "GIN checkpoint integrity check failed: "
+            + backend_status["gin_checkpoint_integrity_error"]
+        )
+    if not backend_status.get("gin_version_supported", True):
+        st.error(f"Unsupported TRUSTLOCK_GIN_VERSION: {backend_status.get('gin_version')!r}")
 
     if run_data and run_data.get("ok"):
         result = run_data["result"]
@@ -281,6 +299,7 @@ def _render_system_overview(
             f"<div class='tl-card'><b>Latest Run Classification:</b> "
             f"{_render_state_badge(state)} &nbsp;|&nbsp; "
             f"<b>Action:</b> <code>{final_risk['action']}</code> &nbsp;|&nbsp; "
+            f"<b>Decision mode:</b> <code>{final_risk.get('decision_mode', 'UNKNOWN')}</code> &nbsp;|&nbsp; "
             f"<b>Variation Index:</b> <code>{result['variation_index']}</code></div>",
             unsafe_allow_html=True,
         )
@@ -324,8 +343,10 @@ def _render_risk_classification(run_data: Dict[str, Any]) -> None:
         unsafe_allow_html=True,
     )
 
+    structural_score_val = final_risk.get("structural_score")
+    structural_score_str = f"{structural_score_val:.2f}" if isinstance(structural_score_val, (int, float)) else "N/A"
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Structural Score", f"{final_risk['structural_score']:.2f}")
+    m1.metric("Structural Score", structural_score_str)
     m2.metric("Semantic Confidence", f"{final_risk['semantic_score']:.2f}")
     m3.metric("GIN Confidence", f"{final_risk['gin_confidence']:.2f}")
     m4.metric("Supporting Signals", f"{final_risk['supporting_signal_count']} / 3")
@@ -339,7 +360,7 @@ def _render_risk_classification(run_data: Dict[str, Any]) -> None:
             {
                 "Signal": "Strong Structural Evidence (>= 0.70)",
                 "Active": bool(final_risk.get("strong_structural_evidence", False)),
-                "Detail": f"structural_score = {final_risk['structural_score']:.2f}",
+                "Detail": f"structural_score = {structural_score_str}",
             },
             {
                 "Signal": "Symbolic Threat Keyword Alert",
@@ -369,14 +390,14 @@ def _render_risk_classification(run_data: Dict[str, Any]) -> None:
 
     with col_struct:
         st.subheader("StructuralAnalyzer Deviations & Metrics")
-        deviations = structural.deviations
+        deviations = structural.deviations if structural is not None else []
         if deviations:
             for item in deviations:
                 st.warning(item)
         else:
             st.success("No structural workflow deviations detected.")
 
-        metrics = structural.graph_metrics or {}
+        metrics = structural.graph_metrics if structural is not None else {}
         if metrics:
             st.json(metrics)
 
@@ -401,7 +422,17 @@ def _render_model_predictions(run_data: Dict[str, Any]) -> None:
 
     # Explicitly surface agreement or divergence (e.g., GIN predicting NORMAL on suspicious scenario)
     final_state = final_risk["state"]
-    if gin_avail and gin_pred and gin_pred != final_state:
+    if final_risk.get("decision_mode") == "FAIL_SAFE":
+        st.error(
+            "RiskEngine entered FAIL_SAFE because required detector output or "
+            "input validation failed; the sensitive capability was revoked."
+        )
+    elif final_risk.get("decision_mode") == "POLICY_ENFORCED":
+        st.warning(
+            "A hard authorization denial determined the enforcement action; "
+            "model predictions cannot override it."
+        )
+    elif gin_avail and gin_pred and gin_pred != final_state:
         st.info(
             f"**Model Divergence Observed (Actual Backend Output):** "
             f"GIN predicted `{gin_pred}` ({gin_conf:.4f}) on the pre-decision graph, "
@@ -411,7 +442,7 @@ def _render_model_predictions(run_data: Dict[str, Any]) -> None:
     elif not gin_avail:
         st.warning(
             "GIN inference was unavailable or fell back for this run. "
-            "RiskEngine relied on the available structural, symbolic, and semantic signals."
+            "Review the detector status and decision mode before interpreting the result."
         )
 
     col_sem, col_gin = st.columns(2)
@@ -449,10 +480,11 @@ def _render_model_predictions(run_data: Dict[str, Any]) -> None:
             st.info("No TF-IDF probability distribution was returned by RiskEngine.")
 
     with col_gin:
+        gin_version = str(final_risk.get("gin_version", "v5")).upper()
         gin_label = gin_pred if gin_pred else "UNAVAILABLE"
         st.markdown(
             f"<div class='tl-card'>"
-            f"<div class='tl-card-title'>Graph Isomorphism Network (GIN, pre-decision 11-D)</div>"
+            f"<div class='tl-card-title'>Graph Isomorphism Network (GIN {gin_version}, pre-decision)</div>"
             f"<div style='display:flex; justify-content:space-between; align-items:center;'>"
             f"{_render_state_badge(gin_label)}"
             f"<span style='font-size:1.1rem; font-weight:700;'>Confidence: {gin_conf:.4f}</span>"
@@ -462,7 +494,7 @@ def _render_model_predictions(run_data: Dict[str, Any]) -> None:
 
         if not run_data.get("gin_model_loaded", False):
             st.warning(
-                "GIN checkpoint (`models/trustlock_gin_clean_v4_11d.pth`) was not loaded."
+                "GIN checkpoint was not loaded."
             )
 
         if gin_avail and gin_probs:
@@ -536,12 +568,26 @@ def _render_interaction_graph(run_data: Dict[str, Any]) -> None:
     g4.metric("Tool Nodes", summary.get("tool_count", 0))
     g5.metric("Blocked Edges", summary.get("blocked_interaction_count", 0))
 
-    with st.expander("Graph Summary & GraphExporter GIN Feature Tensor Metadata"):
+    with st.expander("Graph Summary & Model Input Metadata"):
         st.write("**NetworkX Graph Summary (`M2MGraphBuilder.get_graph_summary`):**")
         st.json(summary)
+        gin_version = run_data["result"]["final_risk"].get("gin_version", "v5")
+        if gin_version in ("v5", "v6"):
+            from src.ml.v5_features import FEATURE_SCHEMA, NODE_DIM
+        elif gin_version == "v7":
+            from src.ml.v7_features import FEATURE_SCHEMA, NODE_DIM
+        else:
+            FEATURE_SCHEMA, NODE_DIM = "legacy-11", 11
+        st.write(
+            "**Active runtime GIN input:** "
+            f"{FEATURE_SCHEMA} ({NODE_DIM} node features)."
+        )
         gin_data = run_data.get("full_gin_data", {})
         if gin_data and not use_pre:
-            st.write("**GIN Export Summary (`GraphExporter.to_gin_data`):**")
+            st.write(
+                "**Legacy GraphExporter representation (12 features; not the active "
+                "V5/V6/V7 inference tensor):**"
+            )
             st.json(
                 {
                     "num_nodes": gin_data.get("num_nodes"),
@@ -747,7 +793,7 @@ def main() -> None:
             st.session_state["run_data"] = execute_scenario(
                 scenario_type=selected_scenario,
                 variation_index=int(variation_index),
-                session_id=custom_session_id,
+                session_id=None if custom_session_id == "" else custom_session_id,
             )
 
     # Top Header Banner
