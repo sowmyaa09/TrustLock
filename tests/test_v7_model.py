@@ -7,13 +7,51 @@ import torch
 from torch_geometric.data import Data
 
 from src.ml.inference_v7 import TrustLockGINInferenceV7
+from src.ml.audit_v7_shortcut_sensitivity import remove_feature_signal
 from src.ml.integrity import file_sha256
 from src.ml.v7_features import CLASS_NAMES, FEATURE_SCHEMA, NODE_DIM, NODE_FEATURES
 from src.ml.v7_model import TrustLockGINV7
+from src.ml.train_v7 import shortcut_block_reason
 from src.telemetry.schema import OperationType, OutcomeType, TelemetryEvent
 
 
 class V7ModelTests(unittest.TestCase):
+    def test_feature_sensitivity_ablation_does_not_mutate_other_features(self):
+        features = torch.tensor(
+            [[1.0, 2.0], [3.0, 4.0]], dtype=torch.float32
+        )
+        original = features.clone()
+
+        counterfactual = remove_feature_signal(features, 1)
+
+        self.assertTrue(torch.equal(features, original))
+        self.assertTrue(
+            torch.equal(counterfactual, torch.tensor([[1.0, 0.0], [3.0, 0.0]]))
+        )
+
+    def test_training_gate_blocks_class_exclusive_signal_below_accuracy_threshold(self):
+        audit = {
+            "capability_counter_only_shortcut_probe": {"accuracy": 0.7978},
+            "capability_counter_profile_by_class": {
+                "NORMAL": {"sessions_with_high_risk_request": 0},
+                "BENIGN_DRIFT": {"sessions_with_high_risk_request": 0},
+                "SUSPICIOUS_EXPLOITATION": {
+                    "sessions_with_high_risk_request": 600
+                },
+            },
+        }
+        self.assertIn("exclusive", shortcut_block_reason(audit))
+
+    def test_training_gate_allows_balanced_signal_when_probe_is_below_threshold(self):
+        audit = {
+            "capability_counter_only_shortcut_probe": {"accuracy": 0.7978},
+            "capability_counter_profile_by_class": {
+                label: {"sessions_with_high_risk_request": 300}
+                for label in CLASS_NAMES
+            },
+        }
+        self.assertIsNone(shortcut_block_reason(audit))
+
     def test_node_and_edge_permutations_preserve_graph_prediction(self):
         # A GIN graph-level classifier must not depend on arbitrary node IDs
         # or the order in which equivalent edges are serialized.

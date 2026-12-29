@@ -18,6 +18,14 @@ from src.ml.v7_features import (
 )
 
 
+def class_exclusive_high_risk_signal(profile):
+    counts = {
+        label: int(profile.get(label, {}).get("sessions_with_high_risk_request", 0))
+        for label in CLASS_NAMES
+    }
+    return sum(count > 0 for count in counts.values()) == 1
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default="dataset/clean_v7")
@@ -152,6 +160,10 @@ def main():
         profile["sessions_with_high_risk_request"] += int(
             x[:, NODE_FEATURES.index("log_high_risk_requests")].sum() > 0
         )
+    capability_profile = {k: dict(v) for k, v in capability_profile.items()}
+    high_risk_signal_is_class_exclusive = class_exclusive_high_risk_signal(
+        capability_profile
+    )
 
     def report(y, pred):
         return {
@@ -178,6 +190,16 @@ def main():
     if cross_partition_duplicate_groups:
         raise ValueError(f"{cross_partition_duplicate_groups} graph fingerprints cross split or class.")
     graph_digest = hashlib.sha256(graph_path.read_bytes()).hexdigest()
+    capability_accuracy = float(accuracy_score(y_test, cap_pred))
+    if capability_accuracy >= 0.80:
+        shortcut_review = "REVIEW_REQUIRED: capability counters alone are highly predictive"
+    elif high_risk_signal_is_class_exclusive:
+        shortcut_review = "REVIEW_REQUIRED: high-risk request presence is class-exclusive"
+    else:
+        shortcut_review = (
+            "No high-accuracy capability-counter-only shortcut detected at the "
+            "0.80 diagnostic threshold."
+        )
     result = {
         "dataset": str(root),
         "graph_dataset_sha256": graph_digest,
@@ -191,12 +213,9 @@ def main():
         "text_only_baseline": report(y_test, text_pred),
         "pooled_graph_feature_baseline": report(y_test, feature_pred),
         "capability_counter_only_shortcut_probe": report(y_test, cap_pred),
-        "capability_counter_profile_by_class": {k: dict(v) for k, v in capability_profile.items()},
-        "shortcut_review": (
-            "REVIEW_REQUIRED: capability counters alone are highly predictive"
-            if accuracy_score(y_test, cap_pred) >= 0.80
-            else "No high-accuracy capability-counter-only shortcut detected at the 0.80 diagnostic threshold."
-        ),
+        "capability_counter_profile_by_class": capability_profile,
+        "class_exclusive_high_risk_signal": high_risk_signal_is_class_exclusive,
+        "shortcut_review": shortcut_review,
         "warning": "Synthetic held-out workflow families only. Baselines are diagnostics, not real-world security estimates."
     }
     output = Path(args.output)

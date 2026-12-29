@@ -6,9 +6,9 @@
 
 > **Runtime Defaults and Supported GIN Versions:**
 > - **GIN Model (default):** `models/trustlock_gin_clean_v5.pth` (`TRUSTLOCK_GIN_VERSION=v5`, 21-dimensional pre-decision graph schema `trustlock-v5.0`, SHA-256 `8dc13dd014b1728d3f3a963151933fcd9e201930279bba1c1322563e218bb3dd`)
+> - **V6 Runtime (supported):** `models/trustlock_gin_clean_v6.pth` (`TRUSTLOCK_GIN_VERSION=v6`, the same verified 21-dimensional `trustlock-v5.0` schema and architecture, SHA-256 `74e5219024ba1d9bf1306bd85c6a756e4bb2eb622fe4f3d1d3f09e1f97f0a8e6`)
 > - **Semantic Model (default):** `models/trustlock_tfidf_clean_v3.joblib` (`TRUSTLOCK_SEMANTIC_MODEL`, SHA-256 `3c1de8a32d1cff1512f78264ce290273361babae6873838cf7223b4bd9a3d47c`)
-> - **Experimental V7 Pipeline (opt-in):** `models/trustlock_gin_clean_v7.pth` (`TRUSTLOCK_GIN_VERSION=v7`, 16-dimensional behaviour-only schema `trustlock-v7.0`, SHA-256 `9428c6628b475cfefcf921b71913b07f9ba85466d949a4269f7993291c431f34`)
-> - **Historical V6 Checkpoint:** Hash-registered and compatible with the V5 feature schema, but `RiskEngine` has no `TRUSTLOCK_GIN_VERSION=v6` selector; it is not a supported runtime version.
+> - **Experimental V7 Pipeline (opt-in):** `models/trustlock_gin_clean_v7.pth` (`TRUSTLOCK_GIN_VERSION=v7`, 16-dimensional behaviour-only schema `trustlock-v7.0`, SHA-256 `9428c6628b475cfefcf921b71913b07f9ba85466d949a4269f7993291c431f34`). V7 remains experimental; training is blocked when high-risk request presence is class-exclusive.
 > - **Simulated Tools Notice:** All tools (`read_database`, `fetch_external_api`, `write_temporary_file`, `write_report`, `execute_system_command`, `exfiltrate_data`) are controlled simulator mocks. No real OS shell commands or external network calls are executed.
 
 ---
@@ -43,7 +43,7 @@ flowchart TB
     subgraph Detectors["Dual-Path Analysis"]
         Struct["StructuralAnalyzer<br/>(Transitions, Unexpected Edges, Frequency)"]
         Sem["TF-IDF + LogReg (V3)<br/>(Lexical Context Classifier)"]
-        GIN["TrustLock GIN (V5 default / V7 opt-in / Legacy)<br/>(Pre-Decision Graph + SHA-256 Checksum)"]
+        GIN["TrustLock GIN (V5 default / V6 supported / V7 opt-in / Legacy)<br/>(Pre-Decision Graph + SHA-256 Checksum)"]
     end
     Detectors --> Risk["Neuro-Symbolic RiskEngine<br/>(Fusion + Hard Policy Guard + Single-Detector FAIL_SAFE)"]
     Risk -->|"ALLOW / REALIGN_CONTEXT / REVOKE_CAPABILITY / FAIL_SAFE"| Enforcer
@@ -85,18 +85,18 @@ flowchart LR
 - Static capability registry (`config/capabilities.json`), `AuthorizationManager` (`src/authorization/policy.py`), and `CapabilityEnforcer` (`src/enforcer/enforcer.py`).
 - Dynamic NetworkX graph builder, JSON/GraphML/GIN exporter, Matplotlib visualizer, and graph pipeline validator (`src/graph/`).
 - `StructuralAnalyzer` (`src/analyzer/structural.py`) with transition and tool-frequency anomaly scoring.
-- V5 GIN (`models/trustlock_gin_clean_v5.pth`), V3 TF-IDF (`models/trustlock_tfidf_clean_v3.joblib`), and opt-in V7 GIN (`models/trustlock_gin_clean_v7.pth`) with strict schema + SHA-256 integrity checks (`src/ml/integrity.py`).
+- V5 default, V6 supported, and opt-in V7 GIN checkpoints plus V3 TF-IDF with strict schema + SHA-256 integrity checks (`src/ml/integrity.py`); V6 intentionally uses its checkpoint-specific adapter with the registered shared V5 feature schema.
 - Required V5/V7 runtime checkpoints are small ordinary Git artifacts (about 133 KB and 132 KB); no Git LFS or external model service is required. Runtime model hashes are recorded in `config/model_hashes.json`. The generated V7 dataset and benchmark outputs are reproducible artifacts, not runtime dependencies.
 - Hardened `RiskEngine` (`src/risk_engine/engine.py`) with single-detector fail-safe, malformed/NaN rejection, and hard policy denial non-override.
-- Streamlit dashboard (`app.py`, `src/dashboard/`) aligned with active V5/V3 runtime defaults and `FAIL_SAFE` handling.
-- **115 passing unit, regression, TC01–TC10, security-boundary, V7/V8, and benchmark-loader tests** (`tests/`; Python 3.11; 0 failures, 0 errors, 0 skipped).
+- Streamlit dashboard (`app.py`, `src/dashboard/`) supports V5/V6/V7 status and schema reporting, retains V5/V3 defaults, and handles `FAIL_SAFE`.
+- **120 passing unit, regression, TC01–TC10, security-boundary, V6/V7/V8, and benchmark-loader tests** (`tests/`; Python 3.11; 0 failures, 0 errors, 0 skipped).
 - A0–A7 ablations reproduced on both V5 (`dataset/clean_v5`, 750 test sessions) and V7 (`dataset/clean_v7`, 450 test sessions), alongside separate V8 counterfactual policy-emulation evaluation (`docs/TRUSTLOCK_V8_RESEARCH.md`, `TRUSTLOCK_ABLATION_REPORT.md`).
 - Non-synthetic external evaluations on original InjecAgent attack records (2,108 records) and real recorded AgentDojo `gpt-4o-2024-05-13` traces (620 traces from pinned submodule commit `089ed468`).
 - Runtime latency, throughput, memory (`tracemalloc` + RSS), and unauthorized execution prevention benchmarks (`src/ml/benchmark_performance.py`, `src/scenarios/validate_v8_behavior_and_performance.py`).
 
 ### Partially Completed
 
-- **V7 Synthetic Dataset (`dataset/clean_v7`):** Successfully generated (1,800 sessions across disjoint workflow families), 100% raw-to-graph reconstructed, and `text_only_baseline` reduced to 56.22% accuracy. However, `audit_v7.py` shows `capability_counter_only_shortcut_probe` at 79.78% accuracy (1.00 F1 on `SUSPICIOUS_EXPLOITATION` due to pending `execute:system_command` intent), so V7 remains opt-in rather than default.
+- **V7 Synthetic Dataset (`dataset/clean_v7`):** The preserved 1,800-session dataset reconstructs exactly and has disjoint workflow families; its text-only baseline is 56.22%. The capability-only probe is 79.78%, and all 600 suspicious sessions—but no other class—contain a high-risk request. A held-out one-feature input ablation (not retraining) changed 85/450 predictions; accuracy moved from 86.89% to 68.00% and suspicious recall from 100% to 43.33%. The trainer now blocks class-exclusive high-risk signals even below its 80% probe threshold. No historical V7 data/checkpoint was changed, and V7 remains opt-in; these synthetic diagnostics do not establish improvement or generalization.
 - The V7 evaluation report records the SHA-256 `e491363f2a2839fe144b49b4695fc22f9048982956f9d39d12d7d8f6babba887` for the existing 1,800-record processed dataset and matching split metadata. The bytes were rechecked locally; this fingerprint does not independently prove that those exact bytes trained the checkpoint.
 - **Cross-Domain Benchmark Generalization:** InjecAgent and AgentDojo evaluations run cleanly without synthetic benign fillers, revealing low zero-shot recall on unseen real-world tool responses (expected for synthetic-trained classifiers).
 - **Security Retrieval Prototype (`src/rag/trustlock_retriever.py`):** Similarity-based TF-IDF retrieval over InjecAgent and 4 policy entries; not a generative RAG system.
@@ -274,7 +274,15 @@ python -m benchmark_import.src.scenarios.eval_agentdojo_runs
 python -m src.ml.benchmark_performance
 ```
 
-The external evaluators require the pinned AgentDojo submodule and tracked InjecAgent records, respectively. Evaluation scripts create timestamped/explicitly named output directories and refuse to overwrite an existing destination. Run outputs are ignored local artifacts and are not present in a fresh clone. The GitHub Actions workflow installs `requirements.txt`, initializes the submodule, runs compilation, unit tests, dependency checks, dashboard import, end-to-end validation, V7 integration checks, static AgentDojo task extraction, and the InjecAgent evaluation. It does not run the recorded AgentDojo inference evaluation or live LLM calls. The final clean-clone audit reviewed the workflow but did not trigger or run Actions.
+The external evaluators require the pinned AgentDojo submodule and tracked InjecAgent records, respectively. Evaluation scripts create timestamped/explicitly named output directories and refuse to overwrite an existing destination. Run outputs are ignored local artifacts and are not present in a fresh clone. The GitHub Actions workflow installs `requirements.txt`, initializes the submodule, runs compilation, unit tests, dependency checks, dashboard import, end-to-end validation, V7 integration checks, static AgentDojo task extraction, and the InjecAgent evaluation. It does not run the recorded AgentDojo inference evaluation or live LLM calls. Actions was not triggered for the current local V6/V7 follow-up.
+
+### 3.6 V6/V7 Runtime and Shortcut Follow-up (2026-12-29)
+
+V6 is now selectable with `TRUSTLOCK_GIN_VERSION=v6`, using a dedicated inference adapter and the manifest-registered checkpoint hash `74e52190…`. The checkpoint metadata confirms that V6 shares the strict V5 `trustlock-v5.0` feature schema and architecture. Runtime loading, prediction, dashboard schema/integrity status, and hash mismatch rejection are tested; the historical V6 test-set score was not freshly reproduced.
+
+The preserved V7 audit found the high-risk request in all 600 suspicious sessions and none of the normal or benign-drift sessions, while the capability-only probe scored 79.78%. Training is now blocked on that class-exclusive signal even below the 80% aggregate threshold. A held-out input ablation that zeroed only `log_high_risk_requests` changed 85/450 predictions: accuracy fell from 86.89% to 68.00%, macro-F1 from 0.8653 to 0.6690, and suspicious recall from 100% to 43.33%. The dataset and registered checkpoint were not changed; this sensitivity result is not a research improvement or evidence of real-world generalization. A balanced counterfactual dataset attempt was rejected by the split/class graph-uniqueness guard and its partial output was removed.
+
+After this follow-up, both the local Windows/Python 3.11 suite and an isolated Ubuntu 26.04 WSL/Python 3.11.18 environment passed **120/120** tests; compilation, dependency checks, dashboard import, V7 smoke/audit/sensitivity, and all three E2E scenarios passed. The Ubuntu dependency install followed the workflow's CPU-PyTorch sequence. GitHub Actions was not run for the current changes, and this change set has not yet been validated in a fresh clone.
 
 ### Interactive Dashboard
 

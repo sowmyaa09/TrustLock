@@ -9,6 +9,7 @@ import torch
 from torch import nn
 from torch_geometric.loader import DataLoader
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
+from src.ml.audit_v7 import class_exclusive_high_risk_signal
 from src.ml.v7_features import CLASS_NAMES, FEATURE_SCHEMA, NODE_FEATURES, NODE_DIM, load_v7_dataset
 from src.ml.v7_model import TrustLockGINV7
 
@@ -45,6 +46,24 @@ def metrics(y, p):
     }
 
 
+def shortcut_block_reason(audit):
+    shortcut = audit.get("capability_counter_only_shortcut_probe", {})
+    if "accuracy" not in shortcut:
+        return "V7 audit is missing the capability-counter shortcut probe."
+    shortcut_accuracy = float(shortcut["accuracy"])
+    if shortcut_accuracy >= 0.80:
+        return (
+            "capability counters alone predict the held-out class at "
+            f"{shortcut_accuracy:.3f}"
+        )
+    capability_profile = audit.get("capability_counter_profile_by_class", {})
+    if not all(label in capability_profile for label in CLASS_NAMES):
+        return "V7 audit is missing per-class capability-counter profiles."
+    if class_exclusive_high_risk_signal(capability_profile):
+        return "high-risk request presence is exclusive to one class"
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", default="dataset/clean_v7/processed/trustlock_graph_dataset.json")
@@ -58,12 +77,18 @@ def main():
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(args.seed)
     model_path = Path(args.model)
-    if model_path != Path("models/trustlock_gin_clean_v7.pth"):
-        raise ValueError("V7 trainer is restricted to the V7 checkpoint path.")
+    if model_path not in (
+        Path("models/trustlock_gin_clean_v7.pth"),
+        Path("results/v7_shortcut_control/trustlock_gin_v7_control.pth"),
+    ):
+        raise ValueError("V7 trainer is restricted to the historical or controlled-experiment path.")
     if model_path.exists():
         raise FileExistsError(f"Refusing to overwrite {model_path}.")
-    # Refuse to train on a V7 dataset whose held-out capability counters
-    # alone reveal the class. Run the integrity/shortcut audit first.
+    evaluation_path = model_path.with_name(model_path.stem + "_evaluation.json")
+    if evaluation_path.exists():
+        raise FileExistsError(f"Refusing to overwrite {evaluation_path}.")
+    # Refuse to train if the audit finds either a highly predictive counter
+    # baseline or a class-exclusive high-risk request signal.
     audit_path = Path(args.audit)
     if not audit_path.exists():
         raise FileNotFoundError(
@@ -78,14 +103,11 @@ def main():
             "V7 audit does not match the current graph dataset. "
             "Regenerate the audit before training."
         )
-    shortcut = audit.get("capability_counter_only_shortcut_probe", {})
-    if "accuracy" not in shortcut:
-        raise ValueError("V7 audit is missing the capability-counter shortcut probe.")
-    if float(shortcut["accuracy"]) >= 0.80:
+    block_reason = shortcut_block_reason(audit)
+    if block_reason:
         raise ValueError(
-            "V7 training blocked: capability counters alone predict the held-out "
-            f"class at {float(shortcut['accuracy']):.3f}. Revise the dataset design "
-            "and regenerate clean_v7 before training."
+            f"V7 training blocked: {block_reason}. Revise the dataset design "
+            "and regenerate its audit before training."
         )
 
     data = load_v7_dataset(args.dataset)
@@ -139,13 +161,13 @@ def main():
         "warning": "Synthetic held-out workflow families only; not real-world security performance.",
         "history": history,
     }
+    model_path.parent.mkdir(parents=True, exist_ok=True)
     torch.save({
         "model_state_dict": best_state, "input_dim": NODE_DIM, "hidden_dim": 64,
         "num_classes": len(CLASS_NAMES), "feature_schema": FEATURE_SCHEMA,
         "node_feature_names": list(NODE_FEATURES), "class_names": list(CLASS_NAMES),
     }, model_path)
-    model_path.with_name(model_path.stem + "_evaluation.json").write_text(
-        json.dumps(report, indent=2), encoding="utf-8")
+    evaluation_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report["test"], indent=2))
 
 

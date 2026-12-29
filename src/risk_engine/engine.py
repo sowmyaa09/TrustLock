@@ -26,6 +26,7 @@ from pydantic import ValidationError
 from src.authorization.policy import AuthorizationManager
 from src.ml.inference import TrustLockGINInference
 from src.ml.inference_v5 import TrustLockGINInferenceV5
+from src.ml.inference_v6 import TrustLockGINInferenceV6
 from src.ml.inference_v7 import TrustLockGINInferenceV7
 from src.ml.integrity import verify_file_integrity, verify_semantic_artifact
 from src.telemetry.schema import TelemetryEvent, validate_telemetry_event
@@ -107,12 +108,14 @@ class RiskEngine:
         # --------------------------------------------------
         self.gin_version = os.getenv("TRUSTLOCK_GIN_VERSION", "v5").lower()
 
-        if self.gin_version not in ("v5", "v7", "legacy"):
-            raise ValueError("GIN version must be v5, v7, or legacy.")
+        if self.gin_version not in ("v5", "v6", "v7", "legacy"):
+            raise ValueError("GIN version must be v5, v6, v7, or legacy.")
 
         if gin_checkpoint_path is None:
             if self.gin_version == "v5":
                 gin_checkpoint_path = "models/trustlock_gin_clean_v5.pth"
+            elif self.gin_version == "v6":
+                gin_checkpoint_path = "models/trustlock_gin_clean_v6.pth"
             elif self.gin_version == "v7":
                 gin_checkpoint_path = "models/trustlock_gin_clean_v7.pth"
             else:
@@ -129,6 +132,11 @@ class RiskEngine:
             try:
                 if self.gin_version == "v5":
                     self.gin_inference = TrustLockGINInferenceV5(
+                        checkpoint_path=str(gin_path),
+                        expected_sha256=gin_sha256,
+                    )
+                elif self.gin_version == "v6":
+                    self.gin_inference = TrustLockGINInferenceV6(
                         checkpoint_path=str(gin_path),
                         expected_sha256=gin_sha256,
                     )
@@ -397,7 +405,7 @@ class RiskEngine:
         if self.gin_inference is not None:
             try:
                 inference_events = events
-                if self.gin_version in ("v5", "v7") and gin_events is not None:
+                if self.gin_version in ("v5", "v6", "v7") and gin_events is not None:
                     inference_events = gin_events
 
                 result = self.gin_inference.predict(inference_events)
@@ -549,7 +557,7 @@ class RiskEngine:
         # V7 uses the ML detectors for benign-drift classification because
         # structural-only drift was over-triggering on ordinary workload
         # variation in its held-out synthetic evaluation. Preserve the
-        # established structural fallback for V5/legacy until those versions
+        # established structural fallback for V5/V6/legacy until those versions
         # are separately recalibrated.
         structural_drift = (
             getattr(self, "gin_version", "v5") != "v7"

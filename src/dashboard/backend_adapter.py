@@ -51,6 +51,7 @@ def inspect_backend_status(project_root: Path = PROJECT_ROOT) -> Dict[str, Any]:
     gin_version = os.getenv("TRUSTLOCK_GIN_VERSION", "v5").lower()
     gin_filenames = {
         "v5": "trustlock_gin_clean_v5.pth",
+        "v6": "trustlock_gin_clean_v6.pth",
         "v7": "trustlock_gin_clean_v7.pth",
         "legacy": "trustlock_gin_clean_v4_11d.pth",
     }
@@ -108,6 +109,11 @@ def inspect_backend_status(project_root: Path = PROJECT_ROOT) -> Dict[str, Any]:
             status["gin_checkpoint_integrity_error"] = str(exc)
 
     if gin_version == "v5":
+        from src.ml.v5_features import FEATURE_SCHEMA, NODE_DIM
+
+        status["gin_feature_schema"] = FEATURE_SCHEMA
+        status["gin_node_feature_dim"] = NODE_DIM
+    elif gin_version == "v6":
         from src.ml.v5_features import FEATURE_SCHEMA, NODE_DIM
 
         status["gin_feature_schema"] = FEATURE_SCHEMA

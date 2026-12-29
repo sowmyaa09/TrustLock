@@ -572,7 +572,7 @@ def _render_interaction_graph(run_data: Dict[str, Any]) -> None:
         st.write("**NetworkX Graph Summary (`M2MGraphBuilder.get_graph_summary`):**")
         st.json(summary)
         gin_version = run_data["result"]["final_risk"].get("gin_version", "v5")
-        if gin_version == "v5":
+        if gin_version in ("v5", "v6"):
             from src.ml.v5_features import FEATURE_SCHEMA, NODE_DIM
         elif gin_version == "v7":
             from src.ml.v7_features import FEATURE_SCHEMA, NODE_DIM
@@ -586,7 +586,7 @@ def _render_interaction_graph(run_data: Dict[str, Any]) -> None:
         if gin_data and not use_pre:
             st.write(
                 "**Legacy GraphExporter representation (12 features; not the active "
-                "V5/V7 inference tensor):**"
+                "V5/V6/V7 inference tensor):**"
             )
             st.json(
                 {
