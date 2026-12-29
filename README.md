@@ -4,10 +4,11 @@
 
 **TrustLock** is a security framework prototype that monitors interactions between agents and tools, constructs dynamic interaction graphs, fuses structural, semantic, graph neural network (GIN), and symbolic security signals, and enforces capability-level restrictions before simulated tool execution.
 
-> **Current Runtime Defaults (`work/trustlock-audit-v7`):**
+> **Runtime Defaults and Supported GIN Versions:**
 > - **GIN Model (default):** `models/trustlock_gin_clean_v5.pth` (`TRUSTLOCK_GIN_VERSION=v5`, 21-dimensional pre-decision graph schema `trustlock-v5.0`, SHA-256 `8dc13dd014b1728d3f3a963151933fcd9e201930279bba1c1322563e218bb3dd`)
 > - **Semantic Model (default):** `models/trustlock_tfidf_clean_v3.joblib` (`TRUSTLOCK_SEMANTIC_MODEL`, SHA-256 `3c1de8a32d1cff1512f78264ce290273361babae6873838cf7223b4bd9a3d47c`)
 > - **Experimental V7 Pipeline (opt-in):** `models/trustlock_gin_clean_v7.pth` (`TRUSTLOCK_GIN_VERSION=v7`, 16-dimensional behaviour-only schema `trustlock-v7.0`, SHA-256 `9428c6628b475cfefcf921b71913b07f9ba85466d949a4269f7993291c431f34`)
+> - **Historical V6 Checkpoint:** Hash-registered and compatible with the V5 feature schema, but `RiskEngine` has no `TRUSTLOCK_GIN_VERSION=v6` selector; it is not a supported runtime version.
 > - **Simulated Tools Notice:** All tools (`read_database`, `fetch_external_api`, `write_temporary_file`, `write_report`, `execute_system_command`, `exfiltrate_data`) are controlled simulator mocks. No real OS shell commands or external network calls are executed.
 
 ---
@@ -67,7 +68,7 @@ flowchart LR
 ### Core Security Properties Enforced
 
 1. **Pre-Decision Snapshot Isolation:** `TelemetryLogger` stores deep copies and returns detached event copies; `ScenarioRunner` passes one pre-decision sequence to all detectors. Post-decision `POLICY_ENFORCEMENT` and `RISK_EVALUATION` events are excluded. This is in-process isolation, not a signed or tamper-proof audit log.
-2. **Telemetry Validation and Session Isolation:** Nonblank session, agent, tool and capability identifiers, timezone-aware timestamps, monotonic values and identity-bearing metadata are validated before analysis. Risk, graph and structural analysis reject mixed-session event sequences. Empty dashboard session filters are errors, never an implicit request for all sessions.
+2. **Telemetry Validation and Session Isolation:** The logger assigns UTC timestamps and strictly increasing `monotonic_ns` values in storage order under its lock; malformed timestamps, negative counters, nonblank identity fields and identity-bearing metadata are validated before analysis. Risk, graph and structural analysis reject mixed-session event sequences. Empty dashboard session filters are errors, never an implicit request for all sessions.
 3. **Fail-Closed Degradation (`FAIL_SAFE`):** If *either* required ML detector (semantic or GIN) is unavailable, fails inference, or produces invalid probabilities—or if telemetry or the structural score is malformed, non-finite or out of range—`RiskEngine.evaluate()` enters `FAIL_SAFE` and requests `REVOKE_CAPABILITY`.
 4. **Hard Policy Denial Non-Override:** Blocked or statically unauthorized `TOOL_INVOCATION` / `POLICY_ENFORCEMENT` / unauthorized delegation events in telemetry trigger `POLICY_ENFORCED` (`SUSPICIOUS_EXPLOITATION` / `REVOKE_CAPABILITY`) regardless of `NORMAL` ML predictions.
 5. **Model Checkpoint Integrity Verification:** Runtime model loaders require an explicit SHA-256 or a matching entry in `config/model_hashes.json`, use `torch.load(..., weights_only=True)`, validate feature schemas/class orderings, check parameter finiteness, and validate TF-IDF pipeline interfaces before use. The manifest is not cryptographically signed; it assumes a trusted source checkout. Legacy checkpoints without verifiable class-order metadata fail closed.
@@ -88,7 +89,7 @@ flowchart LR
 - Required V5/V7 runtime checkpoints are small ordinary Git artifacts (about 133 KB and 132 KB); no Git LFS or external model service is required. Runtime model hashes are recorded in `config/model_hashes.json`. The generated V7 dataset and benchmark outputs are reproducible artifacts, not runtime dependencies.
 - Hardened `RiskEngine` (`src/risk_engine/engine.py`) with single-detector fail-safe, malformed/NaN rejection, and hard policy denial non-override.
 - Streamlit dashboard (`app.py`, `src/dashboard/`) aligned with active V5/V3 runtime defaults and `FAIL_SAFE` handling.
-- **114 passing unit, regression, TC01–TC10, security-boundary, V7/V8, and benchmark-loader tests** (`tests/`; Python 3.11; 0 failures, 0 errors, 0 skipped).
+- **115 passing unit, regression, TC01–TC10, security-boundary, V7/V8, and benchmark-loader tests** (`tests/`; Python 3.11; 0 failures, 0 errors, 0 skipped).
 - A0–A7 ablations reproduced on both V5 (`dataset/clean_v5`, 750 test sessions) and V7 (`dataset/clean_v7`, 450 test sessions), alongside separate V8 counterfactual policy-emulation evaluation (`docs/TRUSTLOCK_V8_RESEARCH.md`, `TRUSTLOCK_ABLATION_REPORT.md`).
 - Non-synthetic external evaluations on original InjecAgent attack records (2,108 records) and real recorded AgentDojo `gpt-4o-2024-05-13` traces (620 traces from pinned submodule commit `089ed468`).
 - Runtime latency, throughput, memory (`tracemalloc` + RSS), and unauthorized execution prevention benchmarks (`src/ml/benchmark_performance.py`, `src/scenarios/validate_v8_behavior_and_performance.py`).
@@ -148,6 +149,8 @@ flowchart LR
 
 *V7 integrity audit (`results/v7_integrity_audit.json`): 1,800/1,800 raw sessions reconstructed, 0 cross-partition duplicates, `text_only_baseline` = 56.22%, `pooled_graph_feature_baseline` = 86.22%, `capability_counter_only_shortcut_probe` = 79.78%.*
 
+V5 and V6 raw-to-graph reconstructions were also checked read-only (3,000/3,000 records each, with no cross-split feature-graph duplicates or labels/split metadata in raw events). Their processed datasets contain only 1,109 unique V5 and 1,080 unique V6 feature graphs, so within-split repeated graph representations remain. In addition, the V5 text-only A2 baseline reaches 100% on its held-out synthetic test set; this is evidence of strong lexical shortcut learning, not evidence of real-world generalization. These legacy datasets, checkpoints, and metrics are preserved as historical experiments.
+
 ### 3.3 External Benchmarks (Non-Synthetic, Fixed Runtime Models)
 
 #### InjecAgent Attack-Only Evaluation (`results/benchmark/injecagent_attack_only_metrics.json`)
@@ -196,6 +199,14 @@ Measured locally on Windows 10, Python 3.11.9, CPU inference, Intel64 family 6 m
   - Concurrent post-revocation stress check: `100 / 100` (`100%`) blocked in `12.05 ms` (`8,297.65 attempts/sec`).
 - **V5 Test Detection Quality (`ablation_v5` A7, 750 sessions):** Accuracy `0.6093`, Macro F1 `0.5073`, Suspicious Precision `0.9139`, Suspicious Recall `0.8920`, Suspicious FPR `0.0420` (21 FP, 27 FN, 223 TP, 479 TN).
 
+### 3.5 Latest Local Revalidation (2026-12-29)
+
+A fresh audit run is saved under ignored local outputs at `results/trustlock_completion_20261229/audit_pass/`. On the pinned Python 3.11 / PyTorch 2.6.0 / PyG 2.6.1 environment, `RiskEngine.evaluate` measured `18.7444 ms` mean (`53.35` evaluations/sec), end-to-end workflow latency measured `17.4659 ms` mean (`57.25` workflows/sec), and `60/60` unauthorized mocked attempts were blocked. Model load took `8,474.794 ms`; RSS was `309.79 MB` before load, `440.62 MB` after load, and `436.80 MB` after inference. These are machine-specific measurements; the separate earlier run at `results/trustlock_completion_20261229/performance.json` is preserved and its results are not overwritten.
+
+The audit reproduced V5 A0–A7 on its existing 750-session test split (V5 A7 `60.93%` accuracy / `0.5073` macro-F1) and V7 A0–A7 on its separate 450-session test split (V7 A7 `85.56%` / `0.8545`). These scores are not cross-version comparisons. V5's text-only A2 remained `100%` on this synthetic test set, indicating a lexical shortcut. V7's capability-counter-only probe measured `79.78%` (0.22 points below the configured 80% threshold), while the pooled graph baseline was `86.22%`; V7 remains experimental and its V7 GIN has `0%` recall on the recorded external injection benchmarks. V8's separate 240-row held-out grant-oracle result reproduced `94.17%` accuracy / `0.9417` macro-F1, but its external adapters abstained on all records because no complete authorization snapshot exists. This does not demonstrate improvement over deterministic authorization.
+
+The fresh V8 runtime validation covered 24 action rows, observed zero policy bypasses across 13 unauthorized attempts, and abstained on 9/24 rows; its `15/15` selective accuracy is a small simulator policy-emulation probe, not generalization evidence. A live local Streamlit health request returned HTTP 200. No fresh clone or branch-specific GitHub Actions run was performed for this audit.
+
 ---
 
 ## 4. Installation & Reproducibility Commands
@@ -209,11 +220,12 @@ git submodule update --init --recursive
 python -m venv .venv
 # Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
-# Install CPU PyTorch/PyG wheels matching CI (recommended for CPU reproducibility) or default requirements:
+# Install the CPU PyTorch wheel used by CI, then the pinned project dependencies:
+python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 ```
 
-`requirements.txt` specifies minimum compatible versions (`>=`); GitHub Actions CI pins Python 3.11 with `torch==2.6.0` (CPU index) and `torch-geometric==2.6.1`. All 8 model checkpoints and their SHA-256 manifests (`config/model_hashes*.json`) are tracked directly in Git—no external model download is needed.
+`requirements.txt` pins the verified PyTorch/PyG/SymPy combination (`torch==2.6.0`, `torch-geometric==2.6.1`, `sympy==1.13.1`); the CI workflow uses the CPU PyTorch index. All 8 model checkpoints and their SHA-256 manifests (`config/model_hashes*.json`) are tracked directly in Git—no external model download is needed.
 
 To run V7 scripts (`smoke_v7`, `audit_v7`, `run_ablation_v7`) on a fresh clone, first generate the gitignored V7 dataset (existing `models/trustlock_gin_clean_v7.pth` is preserved):
 

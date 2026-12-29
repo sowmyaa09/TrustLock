@@ -94,6 +94,28 @@ class SecurityBoundaryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             StructuralAnalyzer().analyze([malformed])
 
+    def test_logger_assigns_monotonic_timestamps_in_storage_order(self):
+        events = [
+            TelemetryEvent(
+                session_id=self.session,
+                agent_id="worker_agent_a",
+                operation=OperationType.AGENT_MESSAGE,
+            )
+            for _ in range(2)
+        ]
+        with patch(
+            "src.telemetry.logger.perf_counter_ns",
+            side_effect=(200, 100),
+        ):
+            for event in events:
+                self.logger.log(event)
+
+        stored = self.logger.get_events(self.session)
+        self.assertEqual(
+            [event.monotonic_ns for event in stored],
+            [200, 201],
+        )
+
     def test_dashboard_rejects_explicit_empty_session_and_reports_model_integrity(self):
         for session_id in ("", " \t ", 17):
             with self.subTest(session_id=session_id):

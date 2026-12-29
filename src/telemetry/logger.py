@@ -25,15 +25,20 @@ class TelemetryLogger:
         self._events: List[TelemetryEvent] = []
         self._listeners: List[Callable[[TelemetryEvent], None]] = []
         self._lock = RLock()
+        self._last_monotonic_ns = 0
 
     def log(self, event: TelemetryEvent) -> TelemetryEvent:
         """Record an event with its actual collection timestamp."""
 
         validate_telemetry_event(event)
-        event.timestamp = datetime.now(timezone.utc).isoformat()
-        event.monotonic_ns = perf_counter_ns()
-        stored_event = event.model_copy(deep=True)
         with self._lock:
+            event.timestamp = datetime.now(timezone.utc).isoformat()
+            event.monotonic_ns = max(
+                perf_counter_ns(),
+                self._last_monotonic_ns + 1,
+            )
+            self._last_monotonic_ns = event.monotonic_ns
+            stored_event = event.model_copy(deep=True)
             self._events.append(stored_event)
             listeners = tuple(self._listeners)
 
